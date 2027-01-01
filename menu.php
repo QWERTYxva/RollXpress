@@ -2,6 +2,8 @@
 $page_title = "Menú";
 require_once 'db.php';
 require_once 'imagenes.php';
+require_once 'horario.php';
+[$abierto, $texto_horario] = estado_tienda($pdo);
 $menu_items = $pdo->query("SELECT * FROM productos ORDER BY categoria, nombre")->fetchAll();
 
 // Un filtro por cada categoría que exista en la base de datos
@@ -13,7 +15,8 @@ include 'header.php';
 <main>
     <div class="page-head">
         <div class="container"><h1>El menú</h1>
-            <p>Añade todo lo que quieras y paga al final.</p></div>
+            <p>Añade todo lo que quieras y paga al final.</p>
+            <?php if (!$abierto): ?><p class="horario"><?php echo $texto_horario; ?></p><?php endif; ?></div>
     </div>
     <section class="section">
         <div class="container">

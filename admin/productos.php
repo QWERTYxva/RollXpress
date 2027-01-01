@@ -18,6 +18,8 @@ $productos = $stmt->fetchAll();
     <input type="search" class="buscador" data-buscar="tbody tr" placeholder="Buscar por nombre o categoría" aria-label="Buscar productos">
 </div>
 
+<p class="vacio">¿Se acabó algo? Apaga "Disponible" y nadie podrá pedirlo hasta que lo enciendas.</p>
+
 <div class="table-container">
     <table>
         <thead>
@@ -25,6 +27,7 @@ $productos = $stmt->fetchAll();
                 <th>Producto</th>
                 <th>Precio</th>
                 <th>Categoría</th>
+                <th>Disponible</th>
                 <th>Destacado</th>
                 <th>Popular</th>
                 <th>Acciones</th>
@@ -37,8 +40,19 @@ $productos = $stmt->fetchAll();
                 <td><?php echo pesos($producto['precio']); ?></td>
                 <td><?php echo htmlspecialchars($producto['categoria']); ?></td>
                 <td>
-                    <form method="POST" action="marcar_producto.php" class="form-marcar">
+                    <form method="POST" action="marcar.php" class="form-marcar">
                         <?php echo csrf_campo(); ?>
+                        <input type="hidden" name="tabla" value="productos">
+                        <input type="hidden" name="id" value="<?php echo $producto['id']; ?>">
+                        <input type="hidden" name="campo" value="disponible">
+                        <input type="hidden" name="valor" value="<?php echo $producto['disponible'] ? 0 : 1; ?>">
+                        <button type="submit" class="interruptor" role="switch" aria-checked="<?php echo $producto['disponible'] ? 'true' : 'false'; ?>" aria-label="Disponible: <?php echo e($producto['nombre']); ?>"></button>
+                    </form>
+                </td>
+                <td>
+                    <form method="POST" action="marcar.php" class="form-marcar">
+                        <?php echo csrf_campo(); ?>
+                        <input type="hidden" name="tabla" value="productos">
                         <input type="hidden" name="id" value="<?php echo $producto['id']; ?>">
                         <input type="hidden" name="campo" value="destacado">
                         <input type="hidden" name="valor" value="<?php echo $producto['destacado'] ? 0 : 1; ?>">
@@ -46,8 +60,9 @@ $productos = $stmt->fetchAll();
                     </form>
                 </td>
                 <td>
-                    <form method="POST" action="marcar_producto.php" class="form-marcar">
+                    <form method="POST" action="marcar.php" class="form-marcar">
                         <?php echo csrf_campo(); ?>
+                        <input type="hidden" name="tabla" value="productos">
                         <input type="hidden" name="id" value="<?php echo $producto['id']; ?>">
                         <input type="hidden" name="campo" value="popular">
                         <input type="hidden" name="valor" value="<?php echo $producto['popular'] ? 0 : 1; ?>">

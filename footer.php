@@ -45,6 +45,6 @@
     <div class="aviso" role="status"><span></span><button type="button" hidden>Ver pedido</button></div>
 
     <script src="js/roll.js?v=4.2"></script>
-    <script src="js/main.js?v=4.2"></script>
+    <script src="js/main.js?v=4.3"></script>
 </body>
 </html>

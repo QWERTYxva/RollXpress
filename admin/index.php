@@ -59,6 +59,7 @@ include 'header.php';
             <li><strong><?php echo (int)$item['cantidad']; ?>x <?php echo e($item['nombre']); ?></strong><?php if (!empty($item['descripcion'])): ?><br><?php echo e($item['descripcion']); ?><?php endif; ?></li>
             <?php endforeach; ?>
         </ul>
+        <?php if ($pedido['notas'] !== ''): ?><p class="pedido-notas"><strong>Indicaciones:</strong> <?php echo nl2br(e($pedido['notas'])); ?></p><?php endif; ?>
         <p class="pedido-entrega">
             <?php echo e($pedido['nombre_usuario']); ?><br>
             <?php echo e($pedido['direccion_entrega']); ?>

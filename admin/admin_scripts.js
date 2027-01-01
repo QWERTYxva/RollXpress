@@ -78,7 +78,7 @@ document.querySelectorAll('.form-marcar').forEach(form => {
         boton.disabled = true;
         try {
             const respuesta = await fetch(form.action, { method: 'POST', body: new FormData(form) });
-            if (!respuesta.ok || !respuesta.url.endsWith('productos.php')) throw new Error('No se guardó');
+            if (!respuesta.ok || respuesta.url.endsWith('login.php')) throw new Error('No se guardó');
             const activo = form.elements.valor.value === '1';
             boton.setAttribute('aria-checked', activo);
             form.elements.valor.value = activo ? '0' : '1';

@@ -47,10 +47,10 @@ include 'header.php';
                         <?php endif; ?>
                         <?php foreach ($ingredientes_por_tipo[$tipo] as $ing): ?>
                         <div class="opcion">
-                            <input type="<?php echo $tipo === 'topping' ? 'radio' : 'checkbox'; ?>" name="<?php echo $tipo === 'topping' ? 'topping' : 'ingrediente[]'; ?>" id="ing-<?php echo $ing['id']; ?>" value="<?php echo $ing['id']; ?>" data-nombre="<?php echo htmlspecialchars($ing['nombre']); ?>" data-precio="<?php echo $ing['precio_adicional']; ?>">
+                            <input type="<?php echo $tipo === 'topping' ? 'radio' : 'checkbox'; ?>" name="<?php echo $tipo === 'topping' ? 'topping' : 'ingrediente[]'; ?>" id="ing-<?php echo $ing['id']; ?>" value="<?php echo $ing['id']; ?>" data-nombre="<?php echo htmlspecialchars($ing['nombre']); ?>" data-precio="<?php echo $ing['precio_adicional']; ?>"<?php if (!$ing['disponible']) echo ' disabled'; ?>>
                             <label for="ing-<?php echo $ing['id']; ?>">
                                 <span><?php echo htmlspecialchars($ing['nombre']); ?></span>
-                                <span class="ingrediente-precio">+$<?php echo number_format($ing['precio_adicional'], 0, ',', '.'); ?></span>
+                                <span class="ingrediente-precio"><?php echo $ing['disponible'] ? '+$' . number_format($ing['precio_adicional'], 0, ',', '.') : 'Agotado'; ?></span>
                             </label>
                         </div>
                         <?php endforeach; ?>

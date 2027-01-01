@@ -8,11 +8,11 @@ require_once 'horario.php';
 $productos_destacados = $pdo->query("SELECT * FROM productos WHERE destacado = 1 ORDER BY nombre")->fetchAll();
 
 // Ingredientes para jugar en la portada, con una combinación ya elegida
-$ingredientes = $pdo->query("SELECT * FROM ingredientes ORDER BY tipo, id")->fetchAll();
+$ingredientes = $pdo->query("SELECT * FROM ingredientes WHERE disponible = 1 ORDER BY tipo, id")->fetchAll();
 $elegidos = ['Salmón', 'Palta', 'Queso Crema', 'Sésamo'];
 $precio = 4990;
 foreach ($ingredientes as $ing) if (in_array($ing['nombre'], $elegidos, true)) $precio += $ing['precio_adicional'];
-[$abierto, $texto_horario] = estado_local();
+[$abierto, $texto_horario] = estado_tienda($pdo);
 
 include 'header.php';
 ?>

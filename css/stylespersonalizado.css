@@ -40,3 +40,8 @@
     .summary-total { margin: 0; padding: 0; border: 0; }
     .builder-summary .btn { padding-inline: .8rem; }
 }
+
+.opcion input:disabled { cursor: not-allowed; }
+.opcion input:disabled + label { border-style: dashed; border-color: var(--borde); color: var(--humo); }
+.opcion input:disabled + label span:first-child { text-decoration: line-through; }
+.opcion input:disabled + label::before { border-color: var(--borde); }

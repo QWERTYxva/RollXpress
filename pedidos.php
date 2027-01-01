@@ -10,6 +10,7 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 $usuario_id = $_SESSION['user_id'];
+if (($_GET['pago'] ?? '') === 'exitoso') unset($_SESSION['notas_pedido']); // ya van en el pedido
 
 // Obtenemos todos los pedidos del usuario, ordenados del más reciente al más antiguo.
 $stmt = $pdo->prepare("SELECT * FROM pedidos WHERE usuario_id = ? ORDER BY fecha_pedido DESC");
@@ -68,6 +69,10 @@ include 'header.php';
                         <?php if (!empty($item['descripcion'])): ?><small><?= htmlspecialchars($item['descripcion']) ?></small><?php endif; ?></div>
                     </div>
                     <?php endforeach; ?>
+                    <?php if ($pedido['costo_envio']): ?>
+                    <div class="linea-pedido"><span>Envío</span><span>$<?= number_format($pedido['costo_envio'], 0, ',', '.') ?></span></div>
+                    <?php endif; ?>
+                    <?php if ($pedido['notas'] !== ''): ?><p class="pedido-notas">Tus indicaciones: <?= nl2br(htmlspecialchars($pedido['notas'])) ?></p><?php endif; ?>
                     <div class="pedido-pie">
                         <span>Entrega en <?= htmlspecialchars((string)$pedido['direccion_entrega']) ?></span>
                         <strong>Total $<?= number_format($pedido['total'], 0, ',', '.') ?></strong>

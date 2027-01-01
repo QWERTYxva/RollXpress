@@ -66,10 +66,10 @@ try {
 
     if ($stmt->fetchColumn() !== 'pagado') {
         $stmt = $pdo->prepare(
-            "INSERT INTO pedidos (usuario_id, detalles_del_pedido, total, direccion_entrega, estado, transaccion_id)
-             VALUES (?, ?, ?, ?, 'Recibido', ?)"
+            "INSERT INTO pedidos (usuario_id, detalles_del_pedido, total, direccion_entrega, costo_envio, notas, estado, transaccion_id)
+             VALUES (?, ?, ?, ?, ?, ?, 'Recibido', ?)"
         );
-        $stmt->execute([$pago['usuario_id'], $pago['detalles'], $pago['monto'], $pago['direccion_entrega'], $pago['orden_compra']]);
+        $stmt->execute([$pago['usuario_id'], $pago['detalles'], $pago['monto'], $pago['direccion_entrega'], $pago['costo_envio'], $pago['notas'], $pago['orden_compra']]);
 
         $pdo->prepare("UPDATE pagos_webpay SET estado = 'pagado', pedido_id = ? WHERE id = ?")
             ->execute([$pdo->lastInsertId(), $pago['id']]);

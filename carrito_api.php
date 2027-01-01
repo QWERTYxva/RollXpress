@@ -5,6 +5,7 @@
 require_once __DIR__ . '/sesion.php';
 // Incluimos la conexión a la base de datos
 require_once 'db.php';
+require_once 'carrito.php';
 
 // 1. SEGURIDAD: Nos aseguramos de que el usuario haya iniciado sesión para cualquier acción.
 if (!isset($_SESSION['user_id'])) {
@@ -23,14 +24,7 @@ header('Content-Type: application/json');
 try {
     switch ($action) {
         case 'get':
-            $stmt = $pdo->prepare(
-                "SELECT ci.id, ci.producto_id, ci.cantidad, ci.is_custom, ci.custom_nombre, ci.custom_precio, ci.custom_descripcion, p.nombre, p.precio, p.imagen 
-                 FROM carrito_items ci 
-                 LEFT JOIN productos p ON ci.producto_id = p.id 
-                 WHERE ci.usuario_id = ?"
-            );
-            $stmt->execute([$usuario_id]);
-            echo json_encode(['success' => true, 'cart' => $stmt->fetchAll(PDO::FETCH_ASSOC)]);
+            echo json_encode(['success' => true, 'cart' => carrito_items($pdo, $usuario_id)]);
             break;
 
         case 'add':
@@ -47,13 +41,19 @@ try {
 
                 // Preparamos la consulta para buscar los ingredientes reales en la BD
                 $placeholders = str_repeat('?,', count($ingredientes_ids) - 1) . '?';
-                $stmt = $pdo->prepare("SELECT nombre, precio_adicional FROM ingredientes WHERE id IN ($placeholders)");
+                $stmt = $pdo->prepare("SELECT nombre, precio_adicional, disponible FROM ingredientes WHERE id IN ($placeholders)");
                 $stmt->execute($ingredientes_ids);
                 $ingredientes_db = $stmt->fetchAll();
 
                 // Verificamos que no nos hayan enviado IDs falsos
                 if (count($ingredientes_db) !== count($ingredientes_ids)) {
                     throw new Exception('Se enviaron ingredientes no válidos.');
+                }
+
+                $agotados = array_column(array_filter($ingredientes_db, fn($i) => !$i['disponible']), 'nombre');
+                if ($agotados) {
+                    echo json_encode(['success' => false, 'message' => 'Se agotó: ' . implode(', ', $agotados) . '. Elige otro ingrediente.']);
+                    break;
                 }
 
                 $precio_base = 4990; // PRECIO BASE FIJADO EN EL SERVIDOR
@@ -77,10 +77,15 @@ try {
                 $producto_id = (int)$data['producto_id'];
                 
                 // VALIDACIÓN CLAVE: ¿Existe el producto en la BD?
-                $stmt_check = $pdo->prepare("SELECT id FROM productos WHERE id = ?");
+                $stmt_check = $pdo->prepare("SELECT nombre, disponible FROM productos WHERE id = ?");
                 $stmt_check->execute([$producto_id]);
-                if (!$stmt_check->fetch()) {
+                $producto = $stmt_check->fetch();
+                if (!$producto) {
                     throw new Exception('El producto seleccionado no existe o fue eliminado.');
+                }
+                if (!$producto['disponible']) {
+                    echo json_encode(['success' => false, 'message' => $producto['nombre'] . ' está agotado.']);
+                    break;
                 }
 
                 $stmt = $pdo->prepare("SELECT * FROM carrito_items WHERE usuario_id = ? AND producto_id = ? AND is_custom = 0");

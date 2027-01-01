@@ -68,6 +68,8 @@ include 'header.php';
         <?php endforeach; ?>
     </ul>
 
+    <?php if ($pedido['notas'] !== ''): ?><p class="pedido-notas"><strong>Indicaciones:</strong> <?php echo nl2br(e($pedido['notas'])); ?></p><?php endif; ?>
+
     <h2>Entrega</h2>
     <p>
         <?php echo e($pedido['nombre_usuario']); ?><br>
@@ -79,6 +81,7 @@ include 'header.php';
     <h2>Pago</h2>
     <p>
         <?php echo pesos($pedido['total']); ?> · <?php echo date('d/m/Y H:i', strtotime($pedido['fecha_pedido'])); ?><br>
+        Envío: <?php echo $pedido['costo_envio'] ? pesos($pedido['costo_envio']) . ' (incluido en el total)' : 'gratis'; ?><br>
         Orden Webpay: <?php echo e($pedido['transaccion_id'] ?: 'sin registro'); ?>
     </p>
 </div>

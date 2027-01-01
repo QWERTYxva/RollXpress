@@ -66,3 +66,5 @@
 .aviso.error { padding-block: 1rem; background: #ffd3c6; color: #6b150c; }
 .aviso button { flex: none; min-height: 42px; padding-inline: 1rem; border: 0; border-radius: 999px; background: var(--tinta); color: #fff; font-weight: 800; cursor: pointer; }
 .aviso button[hidden] { display: none; }
+
+.cart-item-agotado { color: #a02512; font-size: .95rem; font-weight: 700; line-height: 1.4; }

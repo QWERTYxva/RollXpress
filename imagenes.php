@@ -31,7 +31,11 @@ function tarjeta_producto(array $p, string $titulo = 'h2'): void
             <p class="menu-item-description"><?= $e($p['descripcion']) ?></p>
             <div class="menu-item-footer">
                 <span class="menu-item-price">$<?= number_format($p['precio'], 0, ',', '.') ?></span>
+                <?php if ($p['disponible']): ?>
                 <button type="button" class="btn btn-primary add-to-cart-btn" aria-label="Añadir <?= $e($p['nombre']) ?>">Añadir</button>
+                <?php else: ?>
+                <span class="agotado">Agotado</span>
+                <?php endif; ?>
             </div>
         </div>
     </article>

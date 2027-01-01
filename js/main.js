@@ -73,16 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!conSesion) return;
         const datos = await api('get');
         if (!datos.success) return avisar(datos.message, true);
-        carrito = datos.cart.map(item => {
-            const propio = Number(item.is_custom) === 1;
-            return {
-                id: Number(item.id),
-                cantidad: Number(item.cantidad),
-                nombre: propio ? item.custom_nombre : item.nombre,
-                precio: Number(propio ? item.custom_precio : item.precio) || 0,
-                descripcion: propio ? item.custom_descripcion : ''
-            };
-        });
+        carrito = datos.cart;
         pintarCarrito();
     }
 
@@ -90,8 +81,9 @@ document.addEventListener('DOMContentLoaded', () => {
         cartBody.innerHTML = carrito.length ? carrito.map(item => `
             <div class="cart-item" data-item-id="${item.id}">
                 <div>
-                    <h3>${escapar(item.nombre || 'Producto no disponible')}</h3>
+                    <h3>${escapar(item.nombre)}</h3>
                     ${item.descripcion ? `<p class="cart-item-description">${escapar(item.descripcion)}</p>` : ''}
+                    ${item.agotado ? `<p class="cart-item-agotado">${escapar(item.agotado)}. Elimínalo para poder pagar.</p>` : ''}
                 </div>
                 <p class="cart-item-price">${pesos(item.precio * item.cantidad)}</p>
                 <div class="cart-item-quantity">
@@ -184,9 +176,22 @@ document.addEventListener('DOMContentLoaded', () => {
         cartBody.querySelectorAll('button').forEach(b => { b.disabled = true; });
         const resultado = await api('update', { item_id: id, cantidad });
         if (!resultado.success) avisar(resultado.message, true);
+        else if ($('#comuna')) return window.location.assign('checkout.php'); // al pagar, el resumen también debe cambiar
         await cargarCarrito();
         cartBody.querySelectorAll('button').forEach(b => { b.disabled = false; });
         ((selector && cartBody.querySelector(selector)) || $('.cart-close-btn')).focus();
+    });
+
+    // --- PAGO: el envío depende de la comuna ---
+    const comuna = $('#comuna');
+    comuna?.addEventListener('change', () => {
+        const elegida = comuna.selectedOptions[0];
+        const envio = Number(elegida.dataset.envio);
+        const total = Number(comuna.dataset.subtotal) + (envio || 0);
+        $('#envio').textContent = !elegida.value ? 'Elige tu comuna' : envio ? pesos(envio) : 'Gratis';
+        $('#total').textContent = pesos(total);
+        const pagar = $('#pagar');
+        if (!pagar.disabled) pagar.textContent = `Pagar ${pesos(total)} con Webpay`;
     });
 
     // --- FILTROS DEL MENÚ ---
@@ -264,7 +269,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const guardado = JSON.parse(sessionStorage.getItem('roll') || '[]');
         sessionStorage.removeItem('roll');
         creador.reset();
-        guardado.forEach(id => { const i = document.getElementById(`ing-${id}`); if (i) i.checked = true; });
+        guardado.forEach(id => { const i = document.getElementById(`ing-${id}`); if (i && !i.disabled) i.checked = true; });
 
         creador.addEventListener('change', actualizar);
         creador.addEventListener('submit', (e) => e.preventDefault());
