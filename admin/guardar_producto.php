@@ -51,7 +51,7 @@ try {
     $producto['imagen'] = guardar_foto($_FILES['foto'] ?? null) ?? $producto['imagen'];
 } catch (RuntimeException $e) {
     $error = $e->getMessage();
-    $page_title = $id ? 'Editar Producto' : 'Añadir Producto';
+    $page_title = $id ? 'Editar producto' : 'Añadir producto';
     include 'formulario_producto.php';
     exit();
 }
@@ -64,4 +64,5 @@ if ($id) {
     $pdo->prepare("INSERT INTO productos (nombre, descripcion, precio, categoria, imagen, popular, destacado) VALUES (?, ?, ?, ?, ?, ?, ?)")
         ->execute($valores);
 }
+avisar('Guardado: ' . $producto['nombre'] . '.');
 header('Location: productos.php');

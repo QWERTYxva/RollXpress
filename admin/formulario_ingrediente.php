@@ -34,7 +34,7 @@ include 'header.php';
             <input type="number" name="precio_adicional" id="precio" min="0" step="1" value="<?php echo e($ingrediente['precio_adicional']); ?>" required>
         </div>
         <div class="form-actions">
-            <button type="submit" class="btn-submit">Guardar Ingrediente</button>
+            <button type="submit" class="btn-submit">Guardar ingrediente</button>
             <a href="ingredientes.php" class="btn-cancel">Cancelar</a>
         </div>
     </form>

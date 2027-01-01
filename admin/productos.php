@@ -1,5 +1,7 @@
 <?php
 // admin/productos.php - VERSIÓN ESTRUCTURALMENTE CORRECTA
+require_once '../imagenes.php';
+$page_title = 'Productos';
 include 'header.php'; // Incluye seguridad, conexión a DB y el header del admin
 
 // Hacemos una consulta para obtener todos los productos
@@ -8,16 +10,19 @@ $productos = $stmt->fetchAll();
 ?>
 
 <div class="admin-page-header">
-    <h1>Gestión de Productos</h1>
-    <a href="crear_producto.php" class="btn-add"><i class="fas fa-plus"></i> Añadir Nuevo Producto</a>
+    <h1>Productos</h1>
+    <a href="crear_producto.php" class="btn-add"><i class="fas fa-plus"></i> Añadir producto</a>
+</div>
+
+<div class="barra">
+    <input type="search" class="buscador" data-buscar="tbody tr" placeholder="Buscar por nombre o categoría" aria-label="Buscar productos">
 </div>
 
 <div class="table-container">
     <table>
         <thead>
             <tr>
-                <th>ID</th>
-                <th>Nombre</th>
+                <th>Producto</th>
                 <th>Precio</th>
                 <th>Categoría</th>
                 <th>Destacado</th>
@@ -28,23 +33,30 @@ $productos = $stmt->fetchAll();
         <tbody>
             <?php foreach ($productos as $producto): ?>
             <tr>
-                <td><?php echo $producto['id']; ?></td>
-                <td><?php echo htmlspecialchars($producto['nombre']); ?></td>
+                <td><a href="editar_producto.php?id=<?php echo $producto['id']; ?>" class="fila-nombre"><img src="../<?php echo e(imagen_producto($producto['imagen'])); ?>" alt="" loading="lazy"><?php echo e($producto['nombre']); ?></a></td>
                 <td><?php echo pesos($producto['precio']); ?></td>
                 <td><?php echo htmlspecialchars($producto['categoria']); ?></td>
                 <td>
-                    <span class="status-badge <?php echo $producto['destacado'] ? 'status-yes' : 'status-no'; ?>">
-                        <?php echo $producto['destacado'] ? 'Sí' : 'No'; ?>
-                    </span>
+                    <form method="POST" action="marcar_producto.php" class="form-marcar">
+                        <?php echo csrf_campo(); ?>
+                        <input type="hidden" name="id" value="<?php echo $producto['id']; ?>">
+                        <input type="hidden" name="campo" value="destacado">
+                        <input type="hidden" name="valor" value="<?php echo $producto['destacado'] ? 0 : 1; ?>">
+                        <button type="submit" class="interruptor" role="switch" aria-checked="<?php echo $producto['destacado'] ? 'true' : 'false'; ?>" aria-label="Destacado: <?php echo e($producto['nombre']); ?>"></button>
+                    </form>
                 </td>
                 <td>
-                    <span class="status-badge <?php echo $producto['popular'] ? 'status-yes' : 'status-no'; ?>">
-                        <?php echo $producto['popular'] ? 'Sí' : 'No'; ?>
-                    </span>
+                    <form method="POST" action="marcar_producto.php" class="form-marcar">
+                        <?php echo csrf_campo(); ?>
+                        <input type="hidden" name="id" value="<?php echo $producto['id']; ?>">
+                        <input type="hidden" name="campo" value="popular">
+                        <input type="hidden" name="valor" value="<?php echo $producto['popular'] ? 0 : 1; ?>">
+                        <button type="submit" class="interruptor" role="switch" aria-checked="<?php echo $producto['popular'] ? 'true' : 'false'; ?>" aria-label="Popular: <?php echo e($producto['nombre']); ?>"></button>
+                    </form>
                 </td>
                 <td class="actions-cell">
                     <a href="editar_producto.php?id=<?php echo $producto['id']; ?>" class="action-btn edit"><i class="fas fa-pencil-alt"></i> Editar</a>
-                    <form method="POST" action="eliminar_producto.php" class="form-eliminar" onsubmit="return confirm('¿Seguro que quieres eliminarlo?');">
+                    <form method="POST" action="eliminar_producto.php" class="form-eliminar" onsubmit="return confirm('¿Eliminar este producto? No se puede deshacer.');">
                         <?php echo csrf_campo(); ?>
                         <input type="hidden" name="id" value="<?php echo $producto['id']; ?>">
                         <button type="submit" class="action-btn delete"><i class="fas fa-trash-alt"></i> Eliminar</button>

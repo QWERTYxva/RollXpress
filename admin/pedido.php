@@ -5,10 +5,19 @@ require_once 'seguridad.php';
 $id = (int)($_GET['id'] ?? 0);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exigir_post();
-    if (in_array($_POST['estado'] ?? '', ESTADOS_PEDIDO, true)) {
-        $pdo->prepare("UPDATE pedidos SET estado = ? WHERE id = ?")->execute([$_POST['estado'], $id]);
+    $nuevo = $_POST['estado'] ?? '';
+    if (in_array($nuevo, ESTADOS_PEDIDO, true)) {
+        // Solo cambia si sigue en el estado que se veía en pantalla: evita avanzarlo dos veces desde dos equipos
+        $stmt = $pdo->prepare("UPDATE pedidos SET estado = ? WHERE id = ? AND estado = ?");
+        $stmt->execute([$nuevo, $id, (string)($_POST['desde'] ?? '')]);
+        if ($stmt->rowCount()) {
+            avisar("Pedido #$id: $nuevo.");
+        } else {
+            avisar("El pedido #$id ya había cambiado. Revisa su estado antes de seguir.", 'error');
+        }
     }
-    header("Location: pedido.php?id=$id&ok=1");
+    $ver = $_POST['ver'] ?? null;
+    header('Location: ' . (is_string($ver) ? 'index.php?ver=' . urlencode($ver) : "pedido.php?id=$id"));
     exit();
 }
 
@@ -33,9 +42,22 @@ include 'header.php';
     <a href="index.php" class="btn-cancel">Volver a pedidos</a>
 </div>
 
-<?php if (isset($_GET['ok'])): ?><p class="ok-message" role="status">Estado actualizado.</p><?php endif; ?>
-
 <div class="form-container">
+    <h2>Estado del pedido</h2>
+    <form method="POST" action="pedido.php?id=<?php echo $id; ?>">
+        <?php echo csrf_campo(); ?>
+        <input type="hidden" name="desde" value="<?php echo e($pedido['estado']); ?>">
+        <div class="estados">
+            <?php foreach (ESTADOS_PEDIDO as $estado): ?>
+            <button type="submit" name="estado" value="<?php echo e($estado); ?>"<?php
+                if ($estado === $pedido['estado']) echo ' disabled aria-current="true" data-estado="' . e($estado) . '"';
+                elseif ($estado === 'Cancelado') echo ' onclick="return confirm(\'¿Cancelar este pedido? El dinero no se devuelve solo.\');"';
+            ?>><?php echo e($estado); ?></button>
+            <?php endforeach; ?>
+        </div>
+        <p class="ayuda">Toca un estado para cambiarlo. Cancelar no devuelve el dinero: la devolución se hace en el portal de Transbank.</p>
+    </form>
+
     <h2>Qué preparar</h2>
     <ul class="pedido-detalle">
         <?php foreach ($detalles as $item): ?>
@@ -59,20 +81,6 @@ include 'header.php';
         <?php echo pesos($pedido['total']); ?> · <?php echo date('d/m/Y H:i', strtotime($pedido['fecha_pedido'])); ?><br>
         Orden Webpay: <?php echo e($pedido['transaccion_id'] ?: 'sin registro'); ?>
     </p>
-
-    <form method="POST" action="pedido.php?id=<?php echo $id; ?>">
-        <?php echo csrf_campo(); ?>
-        <div class="form-group">
-            <label for="estado">Estado del pedido</label>
-            <select name="estado" id="estado">
-                <?php foreach (ESTADOS_PEDIDO as $estado): ?>
-                <option<?php if ($estado === $pedido['estado']) echo ' selected'; ?>><?php echo e($estado); ?></option>
-                <?php endforeach; ?>
-            </select>
-            <p class="ayuda">Cancelar un pedido aquí no devuelve el dinero: la devolución se hace en el portal de Transbank.</p>
-        </div>
-        <div class="form-actions"><button type="submit" class="btn-submit">Guardar estado</button></div>
-    </form>
 </div>
 
 <?php include 'footer.php'; ?>

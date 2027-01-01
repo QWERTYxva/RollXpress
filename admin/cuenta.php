@@ -20,11 +20,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit();
     }
 }
+$page_title = 'Mi cuenta';
 include 'header.php';
 ?>
 
 <div class="admin-page-header">
-    <h1>Mi Cuenta</h1>
+    <h1>Mi cuenta</h1>
 </div>
 
 <div class="form-container">

@@ -9,5 +9,5 @@ if (!$ingrediente) {
     header('Location: ingredientes.php');
     exit();
 }
-$page_title = 'Editar Ingrediente';
+$page_title = 'Editar ingrediente';
 include 'formulario_ingrediente.php';

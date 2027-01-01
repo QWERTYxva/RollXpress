@@ -9,5 +9,5 @@ if (!$producto) {
     header('Location: productos.php');
     exit();
 }
-$page_title = 'Editar Producto';
+$page_title = 'Editar producto';
 include 'formulario_producto.php';

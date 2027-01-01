@@ -12,7 +12,7 @@ $ingrediente = [
 ];
 if ($ingrediente['nombre'] === '' || !isset(TIPOS_INGREDIENTE[$ingrediente['tipo']]) || $ingrediente['precio_adicional'] < 0) {
     $error = 'Completa el nombre, el tipo y un precio que no sea negativo.';
-    $page_title = $id ? 'Editar Ingrediente' : 'Añadir Ingrediente';
+    $page_title = $id ? 'Editar ingrediente' : 'Añadir ingrediente';
     include 'formulario_ingrediente.php';
     exit();
 }
@@ -23,4 +23,5 @@ if ($id) {
 } else {
     $pdo->prepare("INSERT INTO ingredientes (nombre, tipo, precio_adicional) VALUES (?, ?, ?)")->execute($valores);
 }
+avisar('Guardado: ' . $ingrediente['nombre'] . '.');
 header('Location: ingredientes.php');

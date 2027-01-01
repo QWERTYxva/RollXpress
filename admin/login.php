@@ -40,13 +40,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <title>Acceso - Panel de Administración</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="admin_styles.css?v=3.0">
+    <?php include __DIR__ . '/estilos.php'; ?>
 </head>
 <body class="login-body">
 
 <div class="login-box">
-    <img src="../img/logo.svg" alt="RollXpress" class="login-logo">
-    <h2>Acceso al Panel</h2>
+    <?php include __DIR__ . '/../logo.php'; ?>
+    <h1>Panel de la tienda</h1>
 
     <?php if ($error): ?>
         <p class="error-message" role="alert"><?php echo e($error); ?></p>
@@ -54,7 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <form method="POST" action="login.php">
         <div class="input-group">
-            <label for="email">Correo Electrónico</label>
+            <label for="email">Correo electrónico</label>
             <input type="email" name="email" id="email" autocomplete="username" required>
         </div>
         <div class="input-group">

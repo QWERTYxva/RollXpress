@@ -57,7 +57,7 @@ include 'header.php';
         </div>
 
         <div class="form-actions">
-            <button type="submit" class="btn-submit">Guardar Producto</button>
+            <button type="submit" class="btn-submit">Guardar producto</button>
             <a href="productos.php" class="btn-cancel">Cancelar</a>
         </div>
     </form>

@@ -4,6 +4,12 @@
 
 const ADMIN_HORAS_INACTIVIDAD = 12;
 const ESTADOS_PEDIDO = ['Recibido', 'En preparación', 'En reparto', 'Completado', 'Cancelado'];
+const ESTADOS_ACTIVOS = ['Recibido', 'En preparación', 'En reparto'];
+const SIGUIENTE_ESTADO = [ // estado actual => [estado siguiente, texto del botón]
+    'Recibido' => ['En preparación', 'Empezar a preparar'],
+    'En preparación' => ['En reparto', 'Enviar a reparto'],
+    'En reparto' => ['Completado', 'Marcar entregado'],
+];
 const TIPOS_INGREDIENTE = ['proteina' => 'Proteína', 'vegetal' => 'Vegetal', 'topping' => 'Topping'];
 
 ini_set('session.use_strict_mode', '1');
@@ -25,6 +31,12 @@ function e($texto): string
 function pesos($monto): string
 {
     return '$' . number_format((float)$monto, 0, ',', '.');
+}
+
+// Deja un aviso para la próxima página que se abra (lo muestra header.php)
+function avisar(string $texto, string $tipo = 'ok'): void
+{
+    $_SESSION['aviso'] = [$tipo, $texto];
 }
 
 // Protege los formularios: solo se aceptan los enviados desde el propio panel.

@@ -1,5 +1,6 @@
 <?php
 // admin/usuarios.php
+$page_title = 'Clientes';
 include 'header.php'; // Incluye seguridad, conexión a DB y el header del admin
 
 // Esta consulta SQL es la magia de esta página.
@@ -36,35 +37,37 @@ define('PEDIDOS_PARA_SER_FRECUENTE', 3);
 ?>
 
 <div class="admin-page-header">
-    <h1>Gestión de Clientes</h1>
-    <p style="margin:0; color: #ffffff;">Visualiza la información y la frecuencia de compra de tus clientes registrados.</p>
+    <h1>Clientes</h1>
+    <p>Los que más compran aparecen primero.</p>
+</div>
+
+<div class="barra">
+    <input type="search" class="buscador" data-buscar="tbody tr" placeholder="Buscar por nombre, correo o teléfono" aria-label="Buscar clientes">
 </div>
 
 <div class="table-container">
     <table>
         <thead>
             <tr>
-                <th>ID</th>
-                <th>Nombre</th>
-                <th>Email</th>
+                <th>Cliente</th>
+                <th>Correo</th>
                 <th>Teléfono</th>
-                <th>Pedidos Totales</th>
-                <th>Gasto Total</th>
-                <th>Tipo de Cliente</th>
+                <th>Pedidos</th>
+                <th>Gasto total</th>
+                <th>Tipo de cliente</th>
             </tr>
         </thead>
         <tbody>
             <?php if (empty($usuarios)): ?>
                 <tr>
-                    <td colspan="7" style="text-align:center;">No hay clientes registrados todavía.</td>
+                    <td colspan="6" class="tabla-vacia">No hay clientes registrados todavía.</td>
                 </tr>
             <?php else: ?>
                 <?php foreach ($usuarios as $usuario): ?>
                 <tr>
-                    <td><?php echo $usuario['id']; ?></td>
-                    <td><?php echo htmlspecialchars($usuario['nombre']); ?></td>
-                    <td><?php echo htmlspecialchars($usuario['email']); ?></td>
-                    <td><?php echo htmlspecialchars($usuario['telefono']); ?></td>
+                                        <td><?php echo htmlspecialchars($usuario['nombre']); ?></td>
+                    <td><a href="mailto:<?php echo e($usuario['email']); ?>"><?php echo e($usuario['email']); ?></a></td>
+                    <td><?php if ($usuario['telefono'] !== ''): ?><a href="tel:<?php echo e($usuario['telefono']); ?>"><?php echo e($usuario['telefono']); ?></a><?php else: ?>Sin agregar<?php endif; ?></td>
                     <td><strong><?php echo $usuario['total_pedidos']; ?></strong></td>
                     <td><?php echo pesos($usuario['gasto_total'] ?? 0); ?></td>
                     <td>
