@@ -30,7 +30,7 @@ $productos = $stmt->fetchAll();
             <tr>
                 <td><?php echo $producto['id']; ?></td>
                 <td><?php echo htmlspecialchars($producto['nombre']); ?></td>
-                <td>$<?php echo number_format($producto['precio'], 0); ?></td>
+                <td><?php echo pesos($producto['precio']); ?></td>
                 <td><?php echo htmlspecialchars($producto['categoria']); ?></td>
                 <td>
                     <span class="status-badge <?php echo $producto['destacado'] ? 'status-yes' : 'status-no'; ?>">
@@ -44,7 +44,11 @@ $productos = $stmt->fetchAll();
                 </td>
                 <td class="actions-cell">
                     <a href="editar_producto.php?id=<?php echo $producto['id']; ?>" class="action-btn edit"><i class="fas fa-pencil-alt"></i> Editar</a>
-                    <a href="eliminar_producto.php?id=<?php echo $producto['id']; ?>" class="action-btn delete" onclick="return confirm('¿Estás seguro?');"><i class="fas fa-trash-alt"></i> Eliminar</a>
+                    <form method="POST" action="eliminar_producto.php" class="form-eliminar" onsubmit="return confirm('¿Seguro que quieres eliminarlo?');">
+                        <?php echo csrf_campo(); ?>
+                        <input type="hidden" name="id" value="<?php echo $producto['id']; ?>">
+                        <button type="submit" class="action-btn delete"><i class="fas fa-trash-alt"></i> Eliminar</button>
+                    </form>
                 </td>
             </tr>
             <?php endforeach; ?>

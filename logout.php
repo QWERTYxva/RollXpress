@@ -1,6 +1,6 @@
 <?php
 // logout.php
-session_start();
+require_once __DIR__ . '/sesion.php';
 
 // Elimina todas las variables de sesión.
 $_SESSION = array();

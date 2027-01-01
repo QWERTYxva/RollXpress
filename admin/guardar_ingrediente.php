@@ -1,24 +1,26 @@
 <?php
+// admin/guardar_ingrediente.php
 require_once 'seguridad.php';
-require_once '../db.php';
+exigir_post();
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $id = $_POST['id'];
-    $nombre = $_POST['nombre'];
-    $tipo = $_POST['tipo'];
-    $precio_adicional = $_POST['precio_adicional'];
-
-    if (empty($id)) {
-        // CREAR
-        $sql = "INSERT INTO ingredientes (nombre, tipo, precio_adicional) VALUES (?, ?, ?)";
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute([$nombre, $tipo, $precio_adicional]);
-    } else {
-        // ACTUALIZAR
-        $sql = "UPDATE ingredientes SET nombre = ?, tipo = ?, precio_adicional = ? WHERE id = ?";
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute([$nombre, $tipo, $precio_adicional, $id]);
-    }
-    header('Location: ingredientes.php');
+$id = (int)($_POST['id'] ?? 0);
+$ingrediente = [
+    'id' => $id ?: '',
+    'nombre' => trim((string)($_POST['nombre'] ?? '')),
+    'tipo' => (string)($_POST['tipo'] ?? ''),
+    'precio_adicional' => (int)($_POST['precio_adicional'] ?? 0),
+];
+if ($ingrediente['nombre'] === '' || !isset(TIPOS_INGREDIENTE[$ingrediente['tipo']]) || $ingrediente['precio_adicional'] < 0) {
+    $error = 'Completa el nombre, el tipo y un precio que no sea negativo.';
+    $page_title = $id ? 'Editar Ingrediente' : 'Añadir Ingrediente';
+    include 'formulario_ingrediente.php';
+    exit();
 }
-?>
+
+$valores = [$ingrediente['nombre'], $ingrediente['tipo'], $ingrediente['precio_adicional']];
+if ($id) {
+    $pdo->prepare("UPDATE ingredientes SET nombre = ?, tipo = ?, precio_adicional = ? WHERE id = ?")->execute([...$valores, $id]);
+} else {
+    $pdo->prepare("INSERT INTO ingredientes (nombre, tipo, precio_adicional) VALUES (?, ?, ?)")->execute($valores);
+}
+header('Location: ingredientes.php');

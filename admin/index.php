@@ -1,69 +1,59 @@
 <?php
 // admin/index.php - Gestión de Pedidos
-include 'header.php';
+require_once 'seguridad.php';
 
-// Lógica para actualizar el estado de un pedido
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['actualizar_estado'])) {
-    $pedido_id = $_POST['pedido_id'];
-    $nuevo_estado = $_POST['estado'];
-    $stmt = $pdo->prepare("UPDATE pedidos SET estado = ? WHERE id = ?");
-    $stmt->execute([$nuevo_estado, $pedido_id]);
+$filtro = $_GET['estado'] ?? '';
+$sql = "SELECT p.*, u.nombre AS nombre_usuario FROM pedidos p JOIN usuarios u ON p.usuario_id = u.id";
+if (in_array($filtro, ESTADOS_PEDIDO, true)) {
+    $stmt = $pdo->prepare("$sql WHERE p.estado = ? ORDER BY p.id DESC");
+    $stmt->execute([$filtro]);
+} else {
+    $filtro = '';
+    $stmt = $pdo->query("$sql ORDER BY p.id DESC");
 }
+$pedidos = $stmt->fetchAll();
+$ultimo_pedido = (int)$pdo->query("SELECT COALESCE(MAX(id), 0) FROM pedidos")->fetchColumn();
 
-// Obtener todos los pedidos con la información del usuario
-$sql = "SELECT p.*, u.nombre as nombre_usuario, u.telefono as telefono_usuario 
-        FROM pedidos p 
-        JOIN usuarios u ON p.usuario_id = u.id 
-        ORDER BY p.fecha_pedido DESC";
-$pedidos = $pdo->query($sql)->fetchAll();
-$estados_posibles = ['Recibido', 'En preparación', 'En reparto', 'Completado', 'Cancelado'];
+$page_title = 'Pedidos';
+include 'header.php';
 ?>
 
 <div class="admin-page-header">
     <h1>Gestión de Pedidos</h1>
+    <form method="GET" action="index.php">
+        <label for="filtro-estado">Mostrar</label>
+        <select name="estado" id="filtro-estado" onchange="this.form.submit()">
+            <option value="">Todos</option>
+            <?php foreach (ESTADOS_PEDIDO as $estado): ?>
+            <option<?php if ($estado === $filtro) echo ' selected'; ?>><?php echo e($estado); ?></option>
+            <?php endforeach; ?>
+        </select>
+    </form>
 </div>
 
-<audio id="notificacion-sonido" src="notification.mp3" preload="auto"></audio>
+<a href="index.php" id="aviso-pedidos" class="aviso-pedidos" role="status" data-ultimo-pedido="<?php echo $ultimo_pedido; ?>" hidden></a>
+
 <div class="table-container">
     <table>
         <thead>
-            <tr>
-                <th>Pedido ID</th>
-                <th>Cliente</th>
-                <th>Fecha</th>
-                <th>Total</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-            </tr>
+            <tr><th>Pedido</th><th>Cliente</th><th>Fecha</th><th>Total</th><th>Estado</th><th>Acciones</th></tr>
         </thead>
-        <tbody id="tabla-pedidos-body">
+        <tbody>
+            <?php if (!$pedidos): ?>
+            <tr><td colspan="6" style="text-align:center;">No hay pedidos para mostrar.</td></tr>
+            <?php endif; ?>
             <?php foreach ($pedidos as $pedido): ?>
             <tr>
                 <td>#<?php echo $pedido['id']; ?></td>
-                <td><?php echo htmlspecialchars($pedido['nombre_usuario']); ?></td>
-                <td><?php echo date("d/m/Y H:i", strtotime($pedido['fecha_pedido'])); ?></td>
-                <td>$<?php echo number_format($pedido['total'], 0); ?></td>
-                <td>
-                    <form action="index.php" method="POST" class="form-estado">
-                        </form>
-                </td>
-                <td><a href="#" class="action-btn">Ver Detalles</a></td>
+                <td><?php echo e($pedido['nombre_usuario']); ?></td>
+                <td><?php echo date('d/m/Y H:i', strtotime($pedido['fecha_pedido'])); ?></td>
+                <td><?php echo pesos($pedido['total']); ?></td>
+                <td><?php echo e($pedido['estado']); ?></td>
+                <td><a href="pedido.php?id=<?php echo $pedido['id']; ?>" class="action-btn edit">Ver y gestionar</a></td>
             </tr>
             <?php endforeach; ?>
         </tbody>
     </table>
 </div>
-
-<style>
-/* Estilos rápidos para las tarjetas de pedido en el admin */
-.pedidos-admin-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 1.5rem; }
-.pedido-admin-card { background: #34495e; border-radius: 8px; overflow: hidden; }
-.card-header, .card-body, .card-footer { padding: 1rem; }
-.card-header { background: #2c3e50; display: flex; justify-content: space-between; align-items: center; }
-.card-body ul { list-style: none; padding-left: 0; margin-top: 0.5rem; }
-.card-footer form { display: flex; gap: 10px; }
-.card-footer select, .card-footer button { padding: 8px; border: none; border-radius: 5px; }
-.card-footer button { background: #1abc9c; color: white; cursor: pointer; }
-</style>
 
 <?php include 'footer.php'; ?>

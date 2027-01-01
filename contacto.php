@@ -6,6 +6,8 @@ use PHPMailer\PHPMailer\Exception;
 require 'src/Exception.php';
 require 'src/PHPMailer.php';
 require 'src/SMTP.php';
+require_once 'config.php';
+$page_title = "Contacto";
 require 'header.php';
 
 $mensaje_usuario = '';
@@ -18,98 +20,93 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     if (empty($nombre) || empty($asunto) || empty($mensaje) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $mensaje_usuario = "Por favor, completa todos los campos correctamente.";
+    } elseif (SMTP_HOST === '') {
+        $mensaje_usuario = 'El formulario no está disponible por ahora. Escríbenos por WhatsApp al +56 9 8268 4951.';
     } else {
         $mail = new PHPMailer(true);
         try {
-            // Configuración del servidor SMTP (pide estos datos a tu proveedor de hosting, ej. Bluehost)
+            $mail->CharSet = 'UTF-8';
             $mail->isSMTP();
-            $mail->Host       = 'smtp.tudominio.com';  // Ej: mail.rollxpress.cl
+            $mail->Host       = SMTP_HOST;
             $mail->SMTPAuth   = true;
-            $mail->Username   = 'tu-correo@tudominio.com'; // Ej: contacto@rollxpress.cl
-            $mail->Password   = 'tu-contraseña-del-correo'; // La contraseña de ese correo
+            $mail->Username   = SMTP_USUARIO;
+            $mail->Password   = SMTP_CLAVE;
             $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
             $mail->Port       = 587;
 
             // Remitente y Destinatario
-            $mail->setFrom('tu-correo@tudominio.com', 'Sitio Web RollXpress'); // Quien envía
-            $mail->addAddress('tu-correo-receptor@dominio.com', 'RollXpress Admin'); // Quien recibe
+            $mail->setFrom(SMTP_USUARIO, 'Sitio Web RollXpress'); // Quien envía
+            $mail->addAddress(CORREO_CONTACTO, 'RollXpress Admin'); // Quien recibe
             $mail->addReplyTo($email, $nombre); // Para poder responder directamente al cliente
 
             // Contenido del Email
             $mail->isHTML(true); // Permite usar HTML en el cuerpo
             $mail->Subject = "Nuevo Mensaje de Contacto: $asunto";
             $mail->Body    = "<h2>Has recibido un nuevo mensaje desde el sitio web:</h2>
-                              <p><b>Nombre:</b> $nombre</p>
-                              <p><b>Email:</b> $email</p>
+                              <p><b>Nombre:</b> " . htmlspecialchars($nombre) . "</p>
+                              <p><b>Email:</b> " . htmlspecialchars($email) . "</p>
                               <hr>
-                              <p><b>Mensaje:</b><br>" . nl2br($mensaje) . "</p>";
+                              <p><b>Mensaje:</b><br>" . nl2br(htmlspecialchars($mensaje)) . "</p>";
             $mail->AltBody = "Nombre: $nombre\nEmail: $email\n\nMensaje:\n$mensaje";
 
             $mail->send();
             $mensaje_usuario = '¡Gracias! Tu mensaje ha sido enviado exitosamente.';
         } catch (Exception $e) {
-            $mensaje_usuario = "Hubo un error al enviar el mensaje. Error: {$mail->ErrorInfo}";
+            error_log('Contacto: ' . $mail->ErrorInfo);
+            $mensaje_usuario = 'No pudimos enviar tu mensaje. Inténtalo más tarde o escríbenos por WhatsApp.';
         }
     }
 }
 ?>
 
 <main>
-    <section class="section">
+    <div class="page-head">
         <div class="container">
-            <div class="section-panel animate-on-scroll">
-                <div class="section-header">
-                    <h1 class="section-title">Ponte en Contacto</h1>
-                    <p class="section-subtitle">¿Tienes dudas o sugerencias? Escríbenos. Estamos aquí para ayudarte.</p>
-                </div>
-
-                <div class="contact-grid">
-                    
-                    <div class="contact-info">
-                        <h3>Nuestros Canales</h3>
-                        <p>Si prefieres, puedes contactarnos directamente a través de estos medios. Para pedidos, te recomendamos usar nuestro carrito de compras.</p>
-                        
-                        <ul class="contact-details">
-                            <li><i class="fas fa-map-marker-alt"></i> Av. Portales 345, San Bernardo</li>
-                            <li><i class="fab fa-whatsapp"></i> <a href="https://wa.me/56982684951">+56 9 8268 4951</a></li>
-                            <li><i class="fas fa-envelope"></i> <a href="mailto:contacto@rollxpress.cl">contacto@rollxpress.cl</a></li>
-                            <li><i class="fas fa-clock"></i> Mar a Dom: 13:00 - 22:30 hrs</li>
-                        </ul>
-                    </div>
-
-                    <div class="contact-form">
-                        <h3>Envíanos un Mensaje</h3>
-                        
-                        <?php if ($mensaje_usuario): ?>
-                            <div class="form-message"><?php echo $mensaje_usuario; ?></div>
-                        <?php endif; ?>
-
-                        <form action="contacto.php" method="POST">
-                            <div class="form-group">
-                                <label for="nombre">Tu Nombre</label>
-                                <input type="text" name="nombre" id="nombre" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="email">Tu Correo Electrónico</label>
-                                <input type="email" name="email" id="email" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="asunto">Asunto</label>
-                                <input type="text" name="asunto" id="asunto" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="mensaje">Tu Mensaje</label>
-                                <textarea name="mensaje" id="mensaje" rows="5" required></textarea>
-                            </div>
-                            <button type="submit" class="btn btn-primary">Enviar Mensaje</button>
-                        </form>
-                    </div>
-                </div>
+            <h1>Contacto</h1>
+            <p>Para dudas sobre un pedido en curso, lo más rápido es WhatsApp.</p>
+        </div>
+    </div>
+    <section class="section">
+        <div class="container dos-columnas">
+            <div class="panel">
+                <h2>Encuéntranos</h2>
+                <ul class="contacto-datos">
+                    <li><i class="fab fa-whatsapp" aria-hidden="true"></i><a href="https://wa.me/56982684951">+56 9 8268 4951</a></li>
+                    <li><i class="fas fa-envelope" aria-hidden="true"></i><a href="mailto:contacto@rollxpress.cl">contacto@rollxpress.cl</a></li>
+                    <li><i class="fas fa-location-dot" aria-hidden="true"></i><span>Gran Av. José Miguel Carrera 8790, La Cisterna</span></li>
+                    <li><i class="fas fa-clock" aria-hidden="true"></i><span>Martes a domingo, 13:00 a 22:30</span></li>
+                </ul>
             </div>
+
+            <form action="contacto.php" method="POST" class="panel">
+                <h2>Envíanos un mensaje</h2>
+                <?php if ($mensaje_usuario): ?>
+                <div class="form-message" role="status"><?php echo $mensaje_usuario; ?></div>
+                <?php endif; ?>
+                <?php
+                // Si el mensaje no se envió, se conserva lo escrito
+                $previo = fn(string $campo) => str_starts_with($mensaje_usuario, '¡Gracias!') ? '' : htmlspecialchars($_POST[$campo] ?? '');
+                ?>
+                <div class="form-group">
+                    <label for="nombre">Nombre</label>
+                    <input type="text" name="nombre" id="nombre" autocomplete="name" value="<?php echo $previo('nombre'); ?>" required>
+                </div>
+                <div class="form-group">
+                    <label for="email">Correo electrónico</label>
+                    <input type="email" name="email" id="email" autocomplete="email" value="<?php echo $previo('email'); ?>" required>
+                </div>
+                <div class="form-group">
+                    <label for="asunto">Asunto</label>
+                    <input type="text" name="asunto" id="asunto" value="<?php echo $previo('asunto'); ?>" required>
+                </div>
+                <div class="form-group">
+                    <label for="mensaje">Mensaje</label>
+                    <textarea name="mensaje" id="mensaje" rows="5" required><?php echo $previo('mensaje'); ?></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Enviar mensaje</button>
+            </form>
         </div>
     </section>
 </main>
 
-<?php
-include 'footer.php';
-?>
+<?php include 'footer.php'; ?>

@@ -1,329 +1,281 @@
-// js/main.js - VERSIÓN FINAL, COMPLETA Y UNIFICADA
+// main.js - Navegación, carrito, filtros del menú y creador de rolls
 
 document.addEventListener('DOMContentLoaded', () => {
+    const $ = (selector) => document.querySelector(selector);
+    const pesos = (n) => `$${n.toLocaleString('es-CL')}`;
+    const escapar = (texto) => {
+        const div = document.createElement('div');
+        div.textContent = texto ?? '';
+        return div.innerHTML;
+    };
+    const conSesion = document.body.classList.contains('logged-in');
 
-    // =========================================================================
-    //  SELECTORES GLOBALES DE ELEMENTOS
-    // =========================================================================
-    const cartIcon = document.querySelector('.cart-icon-container');
-    const cartSidebar = document.querySelector('.cart-sidebar');
-    const cartCloseBtn = document.querySelector('.cart-close-btn');
-    const cartOverlay = document.querySelector('.cart-overlay');
-    const cartBody = document.querySelector('.cart-body');
-    const cartItemCount = document.querySelector('.cart-item-count');
-    const cartTotalPrice = document.querySelector('#cart-total-price');
-    const direccionInput = document.querySelector('#cart-direccion-input');
-    const checkoutBtn = document.querySelector('#checkout-btn');
-    const navToggle = document.querySelector('.nav-toggle');
-    const navMenu = document.querySelector('.nav');
-    const userDropdownToggle = document.querySelector('.dropdown-toggle');
-    const userDropdownMenu = document.querySelector('.dropdown-menu');
-    
-    let currentCart = []; // Variable global para guardar el estado del carrito
+    // --- AVISOS ---
+    const aviso = $('.aviso');
+    let avisoTimer;
+    function avisar(texto, error = false) {
+        aviso.querySelector('span').textContent = texto;
+        aviso.querySelector('button').hidden = error;
+        aviso.classList.toggle('error', error);
+        aviso.classList.add('visible');
+        clearTimeout(avisoTimer);
+        avisoTimer = setTimeout(() => aviso.classList.remove('visible'), 5000);
+    }
+    aviso.querySelector('button').addEventListener('click', () => abrirCarrito());
 
-    // =========================================================================
-    //  LÓGICA DEL CARRITO DE COMPRAS (CONEXIÓN CON LA BASE DE DATOS)
-    // =========================================================================
+    // --- NAVEGACIÓN ---
+    const nav = $('.nav');
+    const navToggle = $('.nav-toggle');
+    function mostrarNav(abierta) {
+        nav.classList.toggle('nav--visible', abierta);
+        document.body.classList.toggle('no-scroll', abierta);
+        navToggle.setAttribute('aria-expanded', abierta);
+        navToggle.querySelector('i').className = abierta ? 'fas fa-xmark' : 'fas fa-bars';
+    }
+    navToggle.addEventListener('click', () => mostrarNav(!nav.classList.contains('nav--visible')));
+    window.matchMedia('(min-width: 860px)').addEventListener('change', () => mostrarNav(false));
 
-    // Función central para todas las comunicaciones con nuestra API en PHP
-    async function cartApiRequest(action, data = {}) {
+    const userToggle = $('.dropdown-toggle');
+    const userMenu = $('.dropdown-menu');
+    function mostrarUsuario(abierto) {
+        if (!userMenu) return;
+        userMenu.classList.toggle('active', abierto);
+        userToggle.setAttribute('aria-expanded', abierto);
+    }
+    if (userToggle) {
+        userToggle.addEventListener('click', () => mostrarUsuario(!userMenu.classList.contains('active')));
+        document.addEventListener('click', (e) => { if (!e.target.closest('.user-menu')) mostrarUsuario(false); });
+    }
+
+    // --- CARRITO ---
+    const cartSidebar = $('.cart-sidebar');
+    const cartOverlay = $('.cart-overlay');
+    const cartBody = $('.cart-body');
+    const cartCount = $('.cart-item-count');
+    let carrito = [];
+    let focoAnterior = null;
+
+    async function api(action, data = {}) {
         try {
-            const response = await fetch('carrito_api.php', {
+            const respuesta = await fetch('carrito_api.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ action, ...data })
             });
-            // Verificamos si la respuesta es JSON antes de procesarla
-            const contentType = response.headers.get("content-type");
-            if (contentType && contentType.indexOf("application/json") !== -1) {
-                return await response.json();
-            } else {
-                const text = await response.text();
-                throw new Error("Respuesta inesperada del servidor: " + text);
-            }
+            return await respuesta.json();
         } catch (error) {
             console.error('Error en la API del carrito:', error);
-            alert('Error de conexión con el servidor del carrito.');
-            return { success: false };
-        }
-    }
-    // Pide al servidor el carrito del usuario y lo muestra
-    async function fetchCart() {
-        if (!document.body.classList.contains('logged-in')) {
-            renderCart([]); // Muestra un carrito vacío si no hay sesión iniciada
-            return;
-        }
-        const data = await cartApiRequest('get');
-        if (data.success) {
-            currentCart = data.cart;
-            renderCart(currentCart);
+            return { success: false, message: 'No pudimos conectar con la tienda. Revisa tu conexión e inténtalo de nuevo.' };
         }
     }
 
-    // Pide al servidor añadir un producto (estándar o personalizado)
-    async function addToCartDB(productData) {
-        let payload = (productData.isCustom) 
-            ? { custom_product: productData } 
-            : { producto_id: productData, cantidad: 1 };
-        
-        const result = await cartApiRequest('add', payload);
-        if(result.success) {
-            await fetchCart();
-            toggleCart();
-        } else {
-            alert(result.message || 'Hubo un error al añadir el producto.');
-        }
-    }
-
-    // Pide al servidor actualizar la cantidad de un item o eliminarlo
-    async function updateCartItemDB(itemId, newQuantity) {
-        await cartApiRequest('update', { item_id: itemId, cantidad: newQuantity });
-        await fetchCart();
-    }
-
-    // Dibuja el contenido del carrito en la barra lateral
-    function renderCart(cartData) {
-        if (!cartBody) return;
-        cartBody.innerHTML = ''; 
-
-        if (!cartData || cartData.length === 0) {
-            cartBody.innerHTML = '<p class="cart-empty-msg">Tu carrito está vacío.</p>';
-        } else {
-            cartData.forEach(item => {
-                // --- INICIO DE LA CORRECCIÓN ---
-                // 1. Determina qué nombre y precio usar, asegurando que no sean nulos
-                const esPersonalizado = parseInt(item.is_custom) === 1;
-                const nombre = esPersonalizado ? item.custom_nombre : item.nombre;
-                const precio = esPersonalizado ? item.custom_precio : item.precio;
-                const descripcion = esPersonalizado ? item.custom_descripcion : '';
-                
-                // 2. Nos aseguramos de que el precio y la cantidad sean números válidos para el cálculo
-                const precioNumerico = parseFloat(precio) || 0;
-                const cantidadNumerica = parseInt(item.cantidad) || 0;
-                // --- FIN DE LA CORRECCIÓN ---
-
-                const descriptionHTML = descripcion ? `<p class="cart-item-description">${descripcion}</p>` : '';
-                const cartItemHTML = `
-                    <div class="cart-item" data-item-id="${item.id}">
-                        <div class="cart-item-info">
-                            <h4>${nombre || 'Producto Desconocido'}</h4>
-                            ${descriptionHTML}
-                            <p class="cart-item-price">$${(precioNumerico * cantidadNumerica).toLocaleString('es-CL')}</p>
-                        </div>
-                        <div class="cart-item-quantity">
-                            <button type="button" class="quantity-btn decrease-btn">-</button>
-                            <span>${cantidadNumerica}</span>
-                            <button type="button" class="quantity-btn increase-btn">+</button>
-                        </div>
-                        <button type="button" class="cart-item-remove">&times;</button>
-                    </div>`;
-                cartBody.innerHTML += cartItemHTML;
-            });
-        }
-        
-        // --- CÁLCULO TOTAL CORREGIDO ---
-        const totalItems = cartData ? cartData.reduce((sum, item) => sum + (parseInt(item.cantidad) || 0), 0) : 0;
-        const totalPrice = cartData ? cartData.reduce((sum, item) => {
-            const esPersonalizado = parseInt(item.is_custom) === 1;
-            const precio = esPersonalizado ? item.custom_precio : item.precio;
-            const precioNumerico = parseFloat(precio) || 0;
-            const cantidadNumerica = parseInt(item.cantidad) || 0;
-            return sum + (precioNumerico * cantidadNumerica);
-        }, 0) : 0;
-        
-        if(cartItemCount) cartItemCount.textContent = totalItems;
-        if(cartTotalPrice) cartTotalPrice.textContent = `$${totalPrice.toLocaleString('es-CL')}`;
-        
-        // Suponiendo que la función que habilita/deshabilita el botón de checkout se llama así
-        if(typeof updateCheckoutButtonState === 'function') {
-            updateCheckoutButtonState();
-        }
-    }
-    
-    // Función para abrir/cerrar la barra lateral del carrito
-    function toggleCart() {
-        if(cartSidebar) cartSidebar.classList.toggle('is-open');
-        if(cartOverlay) cartOverlay.classList.toggle('is-visible');
-    }
-
-    // =========================================================================
-    //  ASIGNACIÓN DE EVENTOS Y LÓGICAS DE PÁGINA
-    // =========================================================================
-
-    // --- NAVEGACIÓN Y MENÚS ---
-    if (navToggle && navMenu) {
-        navToggle.addEventListener('click', () => {
-            navMenu.classList.toggle('nav--visible');
-            document.body.classList.toggle('no-scroll');
-            navToggle.setAttribute('aria-expanded', navMenu.classList.contains('nav--visible'));
+    async function cargarCarrito() {
+        if (!conSesion) return;
+        const datos = await api('get');
+        if (!datos.success) return avisar(datos.message, true);
+        carrito = datos.cart.map(item => {
+            const propio = Number(item.is_custom) === 1;
+            return {
+                id: Number(item.id),
+                cantidad: Number(item.cantidad),
+                nombre: propio ? item.custom_nombre : item.nombre,
+                precio: Number(propio ? item.custom_precio : item.precio) || 0,
+                descripcion: propio ? item.custom_descripcion : ''
+            };
         });
+        pintarCarrito();
     }
-    if (userDropdownToggle && userDropdownMenu) {
-        userDropdownToggle.addEventListener('click', (e) => {
+
+    function pintarCarrito() {
+        cartBody.innerHTML = carrito.length ? carrito.map(item => `
+            <div class="cart-item" data-item-id="${item.id}">
+                <div>
+                    <h3>${escapar(item.nombre || 'Producto no disponible')}</h3>
+                    ${item.descripcion ? `<p class="cart-item-description">${escapar(item.descripcion)}</p>` : ''}
+                </div>
+                <p class="cart-item-price">${pesos(item.precio * item.cantidad)}</p>
+                <div class="cart-item-quantity">
+                    <button type="button" class="quantity-btn" data-cambio="-1" aria-label="Quitar uno">−</button>
+                    <span>${item.cantidad}</span>
+                    <button type="button" class="quantity-btn" data-cambio="1" aria-label="Agregar uno">+</button>
+                </div>
+                <button type="button" class="cart-item-remove">Eliminar</button>
+            </div>`).join('') : `
+            <div class="cart-empty">
+                <p>Todavía no has añadido nada.</p>
+                <a href="menu.php" class="btn btn-primary">Ver el menú</a>
+            </div>`;
+
+        cartCount.textContent = carrito.reduce((suma, item) => suma + item.cantidad, 0);
+        $('#cart-total-price').textContent = pesos(carrito.reduce((suma, item) => suma + item.precio * item.cantidad, 0));
+        $('.cart-footer').hidden = !carrito.length;
+    }
+
+    function abrirCarrito() {
+        focoAnterior = document.activeElement;
+        aviso.classList.remove('visible');
+        mostrarNav(false);
+        cartSidebar.classList.add('is-open');
+        cartOverlay.classList.add('is-visible');
+        document.body.classList.add('no-scroll');
+        $('.cart-close-btn').focus();
+    }
+    function cerrarCarrito() {
+        if (!cartSidebar.classList.contains('is-open')) return;
+        cartSidebar.classList.remove('is-open');
+        cartOverlay.classList.remove('is-visible');
+        document.body.classList.remove('no-scroll');
+        focoAnterior?.focus();
+    }
+    $('.cart-open-btn')?.addEventListener('click', abrirCarrito);
+    $('.cart-close-btn').addEventListener('click', cerrarCarrito);
+    cartOverlay.addEventListener('click', cerrarCarrito);
+    // El foco del teclado no sale del carrito mientras está abierto
+    cartSidebar.addEventListener('keydown', (e) => {
+        if (e.key !== 'Tab') return;
+        const focos = [...cartSidebar.querySelectorAll('button, a')].filter(el => el.offsetParent);
+        const borde = e.shiftKey ? focos[0] : focos[focos.length - 1];
+        if (document.activeElement === borde) {
             e.preventDefault();
-            userDropdownMenu.classList.toggle('active');
-        });
-        document.addEventListener('click', (e) => {
-            if (userDropdownMenu.classList.contains('active') && !userDropdownToggle.contains(e.target) && !userDropdownMenu.contains(e.target)) {
-                userDropdownMenu.classList.remove('active');
-            }
-        });
-    }
-
-    // --- CARRITO DE COMPRAS Y CHECKOUT ---
-    if (cartIcon) cartIcon.addEventListener('click', toggleCart);
-    if (cartCloseBtn) cartCloseBtn.addEventListener('click', toggleCart);
-    if (cartOverlay) cartOverlay.addEventListener('click', toggleCart);
-
-    // Añadir al carrito (usando delegación de eventos)
-    document.addEventListener('click', (e) => {
-        if (e.target.matches('.add-to-cart-btn')) {
-            e.preventDefault();
-            e.stopPropagation();
-
-            if (!document.body.classList.contains('logged-in')) {
-                alert('Debes iniciar sesión para añadir productos al carrito.');
-                window.location.href = 'login.php';
-                return;
-            }
-            
-            const menuItem = e.target.closest('.menu-item');
-            if (menuItem && menuItem.dataset.id) {
-                addToCartDB(menuItem.dataset.id);
-            }
+            (e.shiftKey ? focos[focos.length - 1] : focos[0]).focus();
         }
     });
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        cerrarCarrito();
+        mostrarUsuario(false);
+        if (nav.classList.contains('nav--visible')) mostrarNav(false);
+    });
 
-    // Acciones dentro del carrito (+, -, X)
-    if(cartBody){
-        cartBody.addEventListener('click', (e) => {
-            const cartItemDiv = e.target.closest('.cart-item');
-            if (!cartItemDiv) return;
-            const itemId = cartItemDiv.dataset.itemId;
-            const item = currentCart.find(i => i.id == itemId);
-            if (!item) return;
+    async function anadir(datos, nombre, boton) {
+        boton.disabled = true;
+        const resultado = await api('add', datos);
+        boton.disabled = false;
+        if (!resultado.success) {
+            avisar(resultado.message || 'No se pudo añadir. Inténtalo de nuevo.', true);
+            return false;
+        }
+        await cargarCarrito();
+        cartCount.classList.remove('salto');
+        void cartCount.offsetWidth; // reinicia la animación
+        cartCount.classList.add('salto');
+        avisar(`${nombre} añadido`);
+        return true;
+    }
 
-            if (e.target.classList.contains('increase-btn')) updateCartItemDB(itemId, item.cantidad + 1);
-            else if (e.target.classList.contains('decrease-btn')) updateCartItemDB(itemId, item.cantidad - 1);
-            else if (e.target.classList.contains('cart-item-remove')) updateCartItemDB(itemId, 0);
+    document.addEventListener('click', (e) => {
+        const boton = e.target.closest('.add-to-cart-btn');
+        if (!boton) return;
+        if (!conSesion) {
+            window.location.href = 'login.php?redirect=menu';
+            return;
+        }
+        const { id, name } = boton.closest('.menu-item').dataset;
+        anadir({ producto_id: id, cantidad: 1 }, name, boton);
+    });
+
+    cartBody.addEventListener('click', async (e) => {
+        const boton = e.target.closest('button');
+        if (!boton) return;
+        const id = Number(boton.closest('.cart-item').dataset.itemId);
+        const item = carrito.find(i => i.id === id);
+        const cantidad = boton.dataset.cambio ? item.cantidad + Number(boton.dataset.cambio) : 0;
+        const selector = boton.dataset.cambio ? `[data-item-id="${id}"] [data-cambio="${boton.dataset.cambio}"]` : null;
+        cartBody.querySelectorAll('button').forEach(b => { b.disabled = true; });
+        const resultado = await api('update', { item_id: id, cantidad });
+        if (!resultado.success) avisar(resultado.message, true);
+        await cargarCarrito();
+        cartBody.querySelectorAll('button').forEach(b => { b.disabled = false; });
+        ((selector && cartBody.querySelector(selector)) || $('.cart-close-btn')).focus();
+    });
+
+    // --- FILTROS DEL MENÚ ---
+    const filtros = $('.menu-filters');
+    filtros?.addEventListener('click', (e) => {
+        const boton = e.target.closest('.filter-btn');
+        if (!boton) return;
+        filtros.querySelectorAll('.filter-btn').forEach(b => {
+            b.classList.toggle('active', b === boton);
+            b.setAttribute('aria-pressed', b === boton);
         });
-    }
-    
-    // Botón Finalizar Pedido
-    function updateCheckoutButtonState() {
-        if (!checkoutBtn || !direccionInput) return;
-        checkoutBtn.disabled = !currentCart || currentCart.length === 0 || direccionInput.value.trim() === "";
-    }
-    if (direccionInput) direccionInput.addEventListener('input', updateCheckoutButtonState);
-    if (checkoutBtn) {
-        checkoutBtn.addEventListener('click', async () => {
-            const direccion = direccionInput.value.trim();
-            if (checkoutBtn.disabled || !direccion) return;
-
-            checkoutBtn.disabled = true;
-            checkoutBtn.textContent = 'Procesando...';
-
-            const data = await cartApiRequest('checkout', { direccion });
-
-            if (data.success && data.pedido_id) {
-                window.location.href = `seguimiento.php?id=${data.pedido_id}`;
-            } else {
-                alert('Error al finalizar el pedido: ' + (data.message || 'Inténtalo de nuevo.'));
-                checkoutBtn.disabled = false;
-                checkoutBtn.textContent = 'Finalizar Pedido';
-            }
+        document.querySelectorAll('.menu-item[data-category]').forEach(item => {
+            item.classList.toggle('hidden', boton.dataset.filter !== 'all' && item.dataset.category !== boton.dataset.filter);
         });
+    });
+
+    // Añade un roll propio. Sin sesión, lo guarda y pide entrar; el creador lo recupera después.
+    async function pedirRoll(ingredientes, boton) {
+        if (!conSesion) {
+            sessionStorage.setItem('roll', JSON.stringify(ingredientes));
+            window.location.href = 'login.php?redirect=roll';
+            return false;
+        }
+        // Solo enviamos los IDs: el servidor calcula el nombre y el precio.
+        return anadir({ custom_product: { ingredientes } }, 'Tu roll', boton);
     }
 
-    // --- FILTROS DE LA PÁGINA DE MENÚ ---
-    const filtersContainer = document.querySelector('.menu-filters');
-    if (filtersContainer) {
-        filtersContainer.addEventListener('click', (e) => {
-            if (e.target.classList.contains('filter-btn')) {
-                filtersContainer.querySelector('.active').classList.remove('active');
-                e.target.classList.add('active');
-                const filterValue = e.target.dataset.filter;
-                document.querySelectorAll('.menu-item').forEach(item => {
-                    item.classList.toggle('hidden', filterValue !== 'all' && item.dataset.category !== filterValue);
-                });
+    // --- ROLL DE LA PORTADA ---
+    const heroRoll = $('.hero-roll');
+    if (heroRoll) {
+        const chips = [...document.querySelectorAll('.chip')];
+        const activos = () => chips.filter(c => c.getAttribute('aria-pressed') === 'true');
+        const seguir = $('#hero-seguir');
+        const pintar = () => {
+            const lista = activos();
+            dibujarRoll(heroRoll, lista.map(c => c.textContent));
+            const total = lista.reduce((suma, c) => suma + Number(c.dataset.precio), 4990);
+            seguir.textContent = lista.length ? `Pedir este roll, ${pesos(total)}` : 'Crear mi roll';
+        };
+        chips.forEach(chip => chip.addEventListener('click', () => {
+            const activar = chip.getAttribute('aria-pressed') !== 'true';
+            // Solo cabe una cobertura
+            if (activar && chip.dataset.tipo === 'topping') {
+                chips.filter(c => c.dataset.tipo === 'topping').forEach(c => c.setAttribute('aria-pressed', false));
             }
+            chip.setAttribute('aria-pressed', activar);
+            pintar();
+        }));
+        seguir.addEventListener('click', () => {
+            const ingredientes = activos().map(c => Number(c.dataset.id));
+            if (!ingredientes.length) window.location.href = 'personalizado.php';
+            else pedirRoll(ingredientes, seguir);
         });
+        pintar();
     }
 
-    // --- CREADOR DE SUSHI PERSONALIZADO ---
-    const builderForm = document.querySelector('#sushi-builder-form');
-    if (builderForm) {
-        const summaryList = document.querySelector('#summary-list');
-        const extrasPriceEl = document.querySelector('#extras-price');
-        const finalPriceEl = document.querySelector('#final-price');
-        const addCustomBtn = document.querySelector('#add-custom-to-cart');
-        const basePrice = 4990;
+    // --- CREADOR DE ROLLS ---
+    const creador = $('#sushi-builder-form');
+    if (creador) {
+        const PRECIO_BASE = 4990; // solo para mostrar: el precio real lo calcula carrito_api.php
+        const boton = $('#add-custom-to-cart');
+        const elegidos = () => [...creador.querySelectorAll('input[data-precio]:checked')];
 
-        const updateBuilderSummary = () => {
-            let extrasPrice = 0;
-            const checkedInputs = builderForm.querySelectorAll('input:checked');
-            summaryList.innerHTML = '';
-            
-            if (checkedInputs.length > 0) {
-                checkedInputs.forEach(input => {
-                    extrasPrice += parseInt(input.dataset.precio);
-                    summaryList.innerHTML += `<div class="summary-item"><span>${input.dataset.nombre}</span><span>+$${parseInt(input.dataset.precio).toLocaleString('es-CL')}</span></div>`;
-                });
-                addCustomBtn.disabled = false;
-            } else {
-                summaryList.innerHTML = '<p class="summary-placeholder">Selecciona ingredientes.</p>';
-                addCustomBtn.disabled = true;
-            }
-            extrasPriceEl.textContent = `$${extrasPrice.toLocaleString('es-CL')}`;
-            finalPriceEl.textContent = `$${(basePrice + extrasPrice).toLocaleString('es-CL')}`;
+        const actualizar = () => {
+            const lista = elegidos();
+            dibujarRoll($('.builder-roll'), lista.map(i => i.dataset.nombre));
+            $('#summary-list').innerHTML = lista.map(i =>
+                `<div class="summary-item"><span>${escapar(i.dataset.nombre)}</span><span>${pesos(Number(i.dataset.precio))}</span></div>`).join('');
+            $('#final-price').textContent = pesos(lista.reduce((suma, i) => suma + Number(i.dataset.precio), PRECIO_BASE));
+            boton.disabled = !lista.length;
+            boton.textContent = lista.length ? 'Añadir al pedido' : 'Elige un ingrediente';
         };
 
-        builderForm.addEventListener('change', updateBuilderSummary);
-        
-        addCustomBtn.addEventListener('click', () => {
-            if (!document.body.classList.contains('logged-in')) {
-                alert('Debes iniciar sesión para añadir productos al carrito.');
-                window.location.href = 'login.php';
-                return;
+        // Recupera el roll que se armó antes de iniciar sesión
+        const guardado = JSON.parse(sessionStorage.getItem('roll') || '[]');
+        sessionStorage.removeItem('roll');
+        creador.reset();
+        guardado.forEach(id => { const i = document.getElementById(`ing-${id}`); if (i) i.checked = true; });
+
+        creador.addEventListener('change', actualizar);
+        creador.addEventListener('submit', (e) => e.preventDefault());
+        boton.addEventListener('click', async () => {
+            if (await pedirRoll(elegidos().map(i => Number(i.value)), boton)) {
+                creador.reset();
+                actualizar();
             }
-            const checkedInputs = builderForm.querySelectorAll('input:checked');
-            const ingredientsText = Array.from(checkedInputs).map(input => input.dataset.nombre);
-            const extrasPrice = Array.from(checkedInputs).reduce((sum, input) => sum + parseInt(input.dataset.precio), 0);
-            
-            const customRoll = {
-                isCustom: true,
-                nombre: 'Roll Personalizado',
-                precio: basePrice + extrasPrice,
-                cantidad: 1,
-                custom_description: ingredientsText.join(', ')
-            };
-            addToCartDB(customRoll); 
         });
-        updateBuilderSummary();
-    }
-    
-    // --- ANIMACIONES Y COPYRIGHT ---
-    const animatedElements = document.querySelectorAll('.animate-on-scroll');
-    if ("IntersectionObserver" in window) {
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('is-visible');
-                    observer.unobserve(entry.target);
-                }
-            });
-        }, { threshold: 0.1 });
-        animatedElements.forEach(element => observer.observe(element));
-    } else {
-        animatedElements.forEach(element => element.classList.add('is-visible'));
+        actualizar();
     }
 
-    const yearSpan = document.querySelector('#year');
-    if (yearSpan) yearSpan.textContent = new Date().getFullYear();
-
-    // =========================================================================
-    //  INICIALIZACIÓN
-    // =========================================================================
-    fetchCart(); // Carga el carrito del usuario al iniciar la página.
-    document.body.classList.remove('is-loading'); // Activa la animación de entrada.
+    cargarCarrito();
 });

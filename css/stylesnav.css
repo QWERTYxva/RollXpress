@@ -1,312 +1,68 @@
-/* ==========================================================================
-   STYLESNAV.CSS - ESTILOS EXCLUSIVOS PARA LA BARRA DE NAVEGACIÓN
-   ========================================================================== */
+/* stylesnav.css - Barra de navegación, carrito lateral y avisos */
 
-/* --- Variables locales para la navegación --- */
-:root {
-    --color-primary: #D94435;
-    --color-text-on-dark: #FFFFFF;
-    --gradiente-primario: linear-gradient(135deg, #E57373 0%, #D94435 50%, #B71C1C 100%);
-    --gradiente-hover: linear-gradient(135deg, #EF9A9A 0%, #E53935 50%, #C62828 100%);
+.header { position: fixed; inset: 0 0 auto; z-index: 100; background: var(--nori); border-bottom: 1px solid var(--borde); }
+.header-container { display: flex; align-items: center; gap: .4rem; height: 71px; }
+.logo-link { margin-right: auto; }
+.logo-link { color: var(--arroz); }
+.header .logo { width: 158px; }
+
+.nav-links { display: flex; align-items: center; gap: .3rem; }
+.nav-link { display: block; padding: .6rem .9rem; border-radius: 999px; color: var(--arroz); font-weight: 700; text-decoration: none; }
+.nav-link:hover { background: var(--nori-claro); }
+.nav-link.active { text-decoration: underline; text-decoration-color: var(--salmon); text-decoration-thickness: 4px; text-underline-offset: 7px; }
+.nav-link-btn { background: var(--salmon); color: var(--tinta); }
+.nav-link-btn:hover { background: var(--salmon-claro); }
+
+.icon-btn { position: relative; display: grid; place-items: center; width: 46px; height: 46px; border: 0; border-radius: 50%; background: none; color: var(--arroz); font-size: 1.4rem; cursor: pointer; }
+.icon-btn:hover { background: var(--nori-claro); }
+.cart-item-count { position: absolute; top: 0; right: -2px; min-width: 22px; height: 22px; padding-inline: 5px; border-radius: 11px; background: var(--salmon); color: var(--tinta); font-size: .8rem; font-weight: 800; line-height: 22px; text-align: center; }
+.cart-item-count.salto { animation: salto .35s ease-out; }
+@keyframes salto { 50% { transform: scale(1.45); } }
+
+.user-menu { position: relative; }
+.dropdown-menu { position: absolute; top: calc(100% + 8px); right: 0; width: 210px; padding: .5rem; border-radius: 14px; background: var(--arroz); visibility: hidden; opacity: 0; transition: opacity .15s, visibility .15s; }
+.dropdown-menu.active { visibility: visible; opacity: 1; }
+.dropdown-item { display: flex; align-items: center; gap: .7rem; padding: .65rem .8rem; border-radius: 10px; color: var(--tinta); font-weight: 700; text-decoration: none; }
+.dropdown-item:hover { background: #e9ede2; }
+.dropdown-item i { width: 20px; text-align: center; }
+.nav-toggle { display: none; }
+
+@media (max-width: 859px) {
+    .nav-toggle { display: grid; }
+    .nav { position: fixed; inset: 72px 0 0; padding: 1.5rem 1.25rem; overflow-y: auto; background: var(--nori); visibility: hidden; opacity: 0; transition: opacity .15s, visibility .15s; }
+    .nav.nav--visible { visibility: visible; opacity: 1; }
+    .nav-links { flex-direction: column; align-items: stretch; gap: .5rem; }
+    .nav-link { padding: .8rem 1rem; font-size: 1.3rem; }
+    .nav-link-btn { text-align: center; }
 }
 
-/* --- Estilo del Contenedor del Header --- */
-.header {
-    position: fixed; /* <-- ESTE ES EL CAMBIO CLAVE */
-    top: 0;
-    left: 0;
-    width: 100%; /* Aseguramos que ocupe todo el ancho */
-    z-index: 10000;
-    background: rgba(10, 10, 10, 0.65);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
+/* --- Carrito --- */
+.cart-overlay { position: fixed; inset: 0; z-index: 110; background: rgba(8, 20, 13, .75); visibility: hidden; opacity: 0; transition: opacity .25s, visibility .25s; }
+.cart-overlay.is-visible { visibility: visible; opacity: 1; }
+.cart-sidebar { position: fixed; inset: 0 0 0 auto; z-index: 120; display: flex; flex-direction: column; width: min(100%, 420px); background: var(--arroz); color: var(--tinta); visibility: hidden; transform: translateX(100%); transition: transform .25s ease-out, visibility .25s; }
+.cart-sidebar.is-open { visibility: visible; transform: none; }
+.cart-header { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.3rem; border-bottom: 2px solid #dfe3d9; }
+.cart-header h2 { font-size: 1.4rem; }
+.cart-sidebar .icon-btn { color: var(--tinta); }
+.cart-sidebar .icon-btn:hover { background: #e9ede2; }
+.cart-sidebar :focus-visible { outline-color: var(--nori); }
+.cart-body { flex: 1; overflow-y: auto; padding: .4rem 1.3rem; }
+.cart-item { display: grid; grid-template-columns: 1fr auto; gap: .5rem 1rem; padding-block: 1rem; border-bottom: 1px solid #dfe3d9; }
+.cart-item-description { color: var(--tinta-suave); font-size: .92rem; line-height: 1.4; }
+.cart-item-price { font-weight: 800; white-space: nowrap; }
+.cart-item-quantity { display: flex; align-items: center; gap: .3rem; }
+.cart-item-quantity span { min-width: 2ch; text-align: center; font-weight: 800; }
+.quantity-btn { width: 40px; height: 40px; border: 2px solid #8fa398; border-radius: 50%; background: none; color: var(--tinta); font-size: 1.2rem; font-weight: 800; line-height: 1; cursor: pointer; }
+.quantity-btn:hover { border-color: var(--tinta); }
+.cart-item-remove { min-height: 40px; border: 0; background: none; color: var(--nori); font-weight: 700; text-decoration: underline; cursor: pointer; }
+.cart-empty { display: grid; justify-items: center; gap: 1rem; padding-block: 3rem; text-align: center; }
+.cart-footer { padding: 1.1rem 1.3rem 1.3rem; border-top: 2px solid #dfe3d9; }
+.cart-footer[hidden] { display: none; }
+.cart-total { display: flex; justify-content: space-between; margin-bottom: .9rem; font-size: 1.25rem; font-weight: 800; }
 
-.header-container { 
-    display: flex; 
-    justify-content: space-between; 
-    align-items: center; 
-    height: 70px; 
-    /* Quitamos cualquier posicionamiento relativo de aquí */
-}
-
-.logo { 
-    padding-top: 12%;
-    height: 90px; 
-    filter: brightness(0) invert(1);
-    z-index: 10002;
-    position: relative;
-}
-
-/* --- Estilos para el Menú Móvil (Overlay) --- */
-.nav-toggle { 
-    display: block; 
-    background: transparent; 
-    border: none; 
-    cursor: pointer; 
-    z-index: 10002; /* El z-index más alto para que siempre esté arriba */
-    
-    /* === LA SOLUCIÓN DEFINITIVA PARA EVITAR EL SALTO === */
-    position: fixed; /* Lo fijamos a la ventana del navegador */
-    top: 15px; /* 15px desde arriba */
-    right: 5vw; /* A un 5% del borde derecho de la pantalla */
-    width: 30px; /* Le damos un tamaño fijo */
-    height: 40px; /* Le damos un tamaño fijo */
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-.nav {
-    position: fixed; top: 0; left: 0;
-    width: 100vw; height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background: #111;
-    opacity: 0;
-    visibility: hidden;
-    transform: scale(1.1);
-    transition: opacity 0.4s ease, visibility 0.4s ease, transform 0.4s ease;
-    z-index: 10001;
-}
-
-.nav.nav--visible { 
-    opacity: 1;
-    visibility: visible;
-    transform: scale(1);
-}
-
-.nav-links { list-style: none; display: flex; flex-direction: column; align-items: center; gap: 2rem; }
-.nav-link { font-size: 1.8rem; font-weight: 500; color: var(--color-text-on-dark); text-decoration: none; padding: 0.5rem 1rem; transition: color 0.3s, transform 0.3s; }
-.nav-link:hover { color: var(--color-primary); transform: scale(1.1); }
-.nav-link.active { color: var(--color-primary); }
-.nav-divider { display: block; width: 50px; border-top: 1px solid #444; margin: 1rem 0; }
-.nav-link-btn { display: block; background: var(--gradiente-primario); color: white !important; padding: 1rem 2.5rem; border-radius: 50px; font-size: 1.5rem; }
-.nav-link-btn:hover { background: var(--gradiente-hover); }
-
-/* Hamburguesa */
-.hamburger { display: block; position: relative; width: 25px; height: 2px; background-color: white; transition: background-color 0.1s ease; }
-.hamburger::before, .hamburger::after { content: ''; position: absolute; left: 0; width: 100%; height: 2px; background-color: white; transition: transform 0.3s ease; }
-.hamburger::before { top: -8px; }
-.hamburger::after { bottom: -8px; }
-.nav-toggle[aria-expanded="true"] .hamburger { background-color: transparent; }
-.nav-toggle[aria-expanded="true"] .hamburger::before { transform: translateY(8px) rotate(45deg); }
-.nav-toggle[aria-expanded="true"] .hamburger::after { transform: translateY(-8px) rotate(-45deg); }
-
-/* --- Estilos para la Vista de Escritorio --- */
-@media (min-width: 768px) {
-    .nav-toggle { display: none; }
-    .nav { display: flex; position: static; background: none; height: auto; width: auto; opacity: 1; visibility: visible; padding: 0; transition: none; transform: none; }
-    .nav-links { flex-direction: row; gap: 1.5rem; }
-    .nav-link { font-size: 1rem; }
-    .nav-divider { display: none; }
-    .nav-link-btn { font-size: 1rem; padding: 0.5rem 1.2rem; }
-}
-
-/* ====================================================== */
-/* ESTILOS PARA EL ÍCONO DEL CARRITO EN LA NAVBAR       */
-/* ====================================================== */
-
-.cart-icon-container {
-    position: relative;
-    cursor: pointer;
-    padding: 0.5rem; /* Un poco de espacio para que sea más fácil hacer clic */
-}
-
-.cart-icon-container .fa-shopping-bag {
-    font-size: 1.8rem; /* Tamaño del ícono de la bolsa */
-    color: var(--color-text-on-dark);
-    transition: color 0.3s ease;
-}
-
-.cart-icon-container:hover .fa-shopping-bag {
-    color: var(--color-primary);
-}
-
-/* El círculo rojo con el número de productos */
-.cart-item-count {
-    position: absolute;
-    top: -5px;
-    right: -8px;
-    
-    background-color: var(--color-primary);
-    color: white;
-    
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    
-    font-size: 0.8rem;
-    font-weight: bold;
-    border: 2px solid #111; /* Borde para que se separe del fondo */
-}
-
-/* En la vista de escritorio, nos aseguramos que todo esté alineado verticalmente */
-@media (min-width: 768px) {
-    .nav-links {
-        align-items: center;
-    }
-}
-/* ====================================================== */
-/* ESTILOS PARA EL NUEVO MENÚ DE USUARIO DESPLEGABLE    */
-/* ====================================================== */
-
-/* Contenedor del item del menú que tendrá el desplegable */
-.nav-item-dropdown {
-    position: relative; /* Esencial para posicionar el menú desplegable */
-}
-
-/* El ícono de usuario que funciona como botón */
-.dropdown-toggle {
-    display: flex;
-    align-items: center;
-    padding: 0.5rem;
-    cursor: pointer;
-    text-decoration: none; /* <-- ESTA ES LA LÍNEA QUE LO ARREGLA */
-}
-.dropdown-toggle .fa-user-circle {
-    font-size: 1.8rem;
-    color: var(--color-text-on-dark);
-    transition: color 0.3s ease;
-}
-.dropdown-toggle:hover .fa-user-circle {
-    color: var(--color-primary);
-}
-
-/* El menú desplegable (oculto por defecto) */
-.dropdown-menu {
-    position: absolute;
-    top: calc(100% + 10px); /* Justo debajo del ícono, con un pequeño espacio */
-    right: 0;
-    
-    background-color: #2a2a2a;
-    border-radius: var(--border-radius);
-    box-shadow: 0 8px 25px rgba(0,0,0,0.4);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    
-    width: 200px;
-    padding: 0.5rem 0;
-    
-    /* Lógica para mostrar/ocultar con transición */
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(10px);
-    transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s ease;
-    z-index: 11000;
-}
-
-/* Clase que el JS añadirá para mostrar el menú */
-.dropdown-menu.active {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(0);
-}
-
-/* Estilos para los enlaces dentro del menú desplegable */
-.dropdown-item {
-    display: block;
-    padding: 0.75rem 1.5rem;
-    color: var(--color-text-on-dark);
-    text-decoration: none;
-    font-size: 0.95rem;
-}
-.dropdown-item:hover {
-    background-color: rgba(255, 255, 255, 0.05);
-    color: var(--color-primary);
-}
-.dropdown-divider {
-    height: 1px;
-    background-color: rgba(255, 255, 255, 0.1);
-    margin: 0.5rem 0;
-}
-.dropdown-item-logout {
-    color: var(--color-primary);
-    font-weight: bold;
-}
-/* ====================================================== */
-/* AJUSTE PARA ALINEAR ÍCONOS EN EL MENÚ DESPLEGABLE    */
-/* ====================================================== */
-
-.dropdown-item {
-    display: flex;        /* Usamos flexbox para alinear */
-    align-items: center;  /* Centra verticalmente el ícono y el texto */
-    gap: 12px;            /* Espacio entre el ícono y el texto */
-}
-
-.dropdown-item i {
-    width: 20px; /* Ancho fijo para que todos los textos empiecen en el mismo punto */
-    text-align: center; /* Centra el ícono dentro de su espacio */
-}
-
-/* ====================================================== */
-/* MEJORAS VISUALES Y ANIMACIONES PARA LA NAVBAR        */
-/* ====================================================== */
-
-/* --- 1 y 2: Subrayado Animado para Enlaces y Link Activo --- */
-
-/* Preparamos el contenedor del enlace */
-.nav-link {
-    position: relative;
-    padding-bottom: 8px; /* Damos un poco de espacio para la línea */
-    text-decoration: none;
-    overflow: hidden; /* Oculta la línea fuera de los límites */
-}
-
-/* Creamos la línea de subrayado usando un pseudo-elemento ::after */
-.nav-link::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    height: 2px;
-    background: var(--color-primary-nav); /* Usamos el color primario */
-    
-    /* La línea está escalada a 0 (invisible) por defecto */
-    transform: scaleX(0); 
-    transform-origin: left; /* La animación crece desde la izquierda */
-    transition: transform 0.4s ease-in-out;
-}
-
-/* Al pasar el mouse, la línea se escala a su tamaño completo */
-.nav-link:hover::after {
-    transform: scaleX(1);
-}
-
-/* Para el enlace de la página activa, la línea siempre es visible */
-.nav-link.active::after {
-    transform: scaleX(1);
-}
-
-
-/* --- 3. Efecto Invertido para el Botón Principal --- */
-
-.nav-link-btn {
-    transition: all 0.4s ease;
-    border: 2px solid transparent;
-}
-
-.nav-link-btn:hover {
-    background: transparent;
-    color: white !important; /* El texto se vuelve blanco */
-    /* Creamos un borde con el mismo gradiente del fondo */
-    border-image: var(--gradiente-hover) 1;
-    box-shadow: none; /* Quitamos la sombra para un look más plano */
-}
-
-
-/* --- 4. Micro-interacción para los Íconos --- */
-.dropdown-toggle,
-.cart-icon-container {
-    transition: transform 0.3s ease;
-}
-
-.dropdown-toggle:hover,
-.cart-icon-container:hover {
-    transform: scale(1.1);
-}
+/* --- Aviso al añadir --- */
+.aviso { position: fixed; left: 50%; bottom: 1.2rem; z-index: 105; display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: max-content; max-width: calc(100% - 2rem); padding: .6rem .7rem .6rem 1.2rem; border-radius: 16px; background: var(--palta); color: var(--tinta); font-weight: 700; visibility: hidden; opacity: 0; transform: translate(-50%, 16px); transition: opacity .2s, transform .2s, visibility .2s; }
+.aviso.visible { visibility: visible; opacity: 1; transform: translate(-50%, 0); }
+.aviso.error { padding-block: 1rem; background: #ffd3c6; color: #6b150c; }
+.aviso button { flex: none; min-height: 42px; padding-inline: 1rem; border: 0; border-radius: 999px; background: var(--tinta); color: #fff; font-weight: 800; cursor: pointer; }
+.aviso button[hidden] { display: none; }

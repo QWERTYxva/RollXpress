@@ -1,6 +1,6 @@
 <?php
+// admin/crear_ingrediente.php
 require_once 'seguridad.php';
 $ingrediente = ['id' => '', 'nombre' => '', 'tipo' => 'proteina', 'precio_adicional' => '0'];
-$page_title = "Añadir Nuevo Ingrediente";
+$page_title = 'Añadir Ingrediente';
 include 'formulario_ingrediente.php';
-?>

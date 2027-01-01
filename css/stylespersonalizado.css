@@ -1,92 +1,42 @@
-/* css/stylespersonalizado.css */
+/* stylespersonalizado.css - Dibujo del roll y creador de rolls */
 
-.sushi-builder-container {
-    display: grid;
-    grid-template-columns: 2fr 1fr;
-    gap: 2rem;
+.roll { overflow: visible; }
+.roll .pieza { transform-box: fill-box; transform-origin: center; }
+.roll .nueva { animation: caer .35s cubic-bezier(.3, 1.5, .6, 1) backwards; }
+@keyframes caer { from { opacity: 0; transform: scale(.3); } }
+
+.builder { display: grid; gap: 1.5rem; }
+.builder-group { border: 0; margin-bottom: 2rem; }
+.builder-group legend { margin-bottom: .8rem; font-weight: 800; font-size: 1.25rem; }
+.builder-group legend small { color: var(--humo); font-size: .95rem; font-weight: 500; }
+.opciones { display: grid; gap: .6rem; }
+.opcion { position: relative; }
+.opcion input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.opcion label { display: flex; align-items: center; gap: .8rem; min-height: 56px; padding: .6rem 1.1rem; border: 2px solid var(--borde); border-radius: 14px; font-weight: 700; }
+.opcion label::before { content: ''; flex: none; width: 22px; height: 22px; border: 2px solid var(--humo); border-radius: 6px; }
+.opcion input[type="radio"] + label::before { border-radius: 50%; }
+.opcion input:hover + label { border-color: var(--humo); }
+.opcion input:checked + label { background: var(--arroz); border-color: var(--arroz); color: var(--tinta); }
+.opcion input:checked + label::before { background: var(--nori); border-color: var(--nori); box-shadow: inset 0 0 0 4px var(--arroz); }
+.opcion input:focus-visible + label { outline: 3px solid var(--salmon); outline-offset: 3px; }
+.ingrediente-precio { margin-left: auto; white-space: nowrap; }
+
+.builder-roll { width: min(62vw, 250px); margin: 0 auto 1rem; }
+.builder-summary { align-self: start; }
+.summary-item { display: flex; justify-content: space-between; gap: 1rem; padding-block: .2rem; color: var(--humo); }
+.summary-total { display: flex; justify-content: space-between; margin-block: .8rem 1rem; padding-top: .8rem; border-top: 1px solid var(--borde); font-size: 1.35rem; font-weight: 800; }
+
+@media (min-width: 860px) {
+    .builder { grid-template-columns: 1.4fr 1fr; gap: 3rem; }
+    .builder-summary { position: sticky; top: 92px; order: 2; }
+    .builder-roll { width: 250px; }
+    .opciones { grid-template-columns: 1fr 1fr; }
 }
-
-.builder-group {
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    padding: 1.5rem;
-    border-radius: var(--border-radius);
-    margin-bottom: 2rem;
-}
-
-.builder-group legend {
-    font-size: 1.2rem;
-    font-weight: bold;
-    padding: 0 1rem;
-    margin-left: 1rem;
-    color: var(--color-primary);
-}
-
-.checkbox-card {
-    display: flex;
-    margin-bottom: 0.5rem;
-}
-
-.checkbox-card input[type="checkbox"],
-.checkbox-card input[type="radio"] {
-    display: none; /* Ocultamos el checkbox/radio por defecto */
-}
-
-.checkbox-card label {
-    width: 100%;
-    display: flex;
-    justify-content: space-between;
-    padding: 1rem;
-    border: 2px solid rgba(255, 255, 255, 0.2);
-    border-radius: 8px;
-    cursor: pointer;
-    transition: all 0.3s ease;
-}
-
-.checkbox-card label:hover {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: var(--color-primary);
-}
-
-/* Estilo cuando el input está seleccionado */
-.checkbox-card input:checked + label {
-    background: var(--color-primary);
-    border-color: var(--color-primary-dark);
-    color: white;
-    box-shadow: 0 0 15px rgba(217, 68, 53, 0.5);
-}
-
-.ingrediente-nombre { font-weight: 500; }
-.ingrediente-precio { font-weight: bold; }
-
-/* Resumen del Pedido */
-.builder-summary {
-    background: rgba(0, 0, 0, 0.2);
-    padding: 2rem;
-    border-radius: var(--border-radius);
-    position: sticky; /* Se queda fijo al hacer scroll */
-    top: 100px;
-}
-.builder-summary h3 { font-family: var(--font-display); font-size: 1.8rem; margin-bottom: 1.5rem; }
-#summary-list { min-height: 150px; border-bottom: 1px solid rgba(255,255,255,0.2); margin-bottom: 1rem; padding-bottom: 1rem; }
-.summary-placeholder { color: var(--color-text-subtle-on-dark); }
-.summary-item { display: flex; justify-content: space-between; margin-bottom: 0.5rem; }
-
-.summary-total { display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 1.1rem; }
-.summary-total.final-total { font-size: 1.5rem; font-weight: bold; margin-top: 1rem; }
-
-#add-custom-to-cart:disabled {
-    background: #555;
-    cursor: not-allowed;
-    box-shadow: none;
-}
-
-/* Responsive */
-@media (max-width: 992px) {
-    .sushi-builder-container {
-        grid-template-columns: 1fr;
-    }
-    .builder-summary {
-        position: static;
-        margin-top: 2rem;
-    }
+/* En el celular el dibujo y el total acompañan mientras se elige */
+@media (max-width: 859px) {
+    .builder-summary { position: sticky; top: 72px; z-index: 5; display: grid; grid-template-columns: 108px 1fr; column-gap: 1rem; align-items: center; margin-inline: -1.25rem; padding: .8rem 1.25rem; border-radius: 0; }
+    .builder-summary h2, #summary-list, .summary-base { display: none; }
+    .builder-roll { grid-row: span 2; width: 108px; margin: 0; }
+    .summary-total { margin: 0; padding: 0; border: 0; }
+    .builder-summary .btn { padding-inline: .8rem; }
 }

@@ -1,6 +1,6 @@
 <?php
 
-session_start();
+require_once __DIR__ . '/sesion.php';
 
 
 if (isset($_SESSION['user_id'])) {
@@ -13,7 +13,7 @@ $error = '';
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $email = trim($_POST['email']);
-    $password = trim($_POST['password']);
+    $password = $_POST['password'];
 
     if (empty($email) || empty($password)) {
         $error = 'Email y contraseña son obligatorios.';
@@ -24,9 +24,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $user = $stmt->fetch();
 
         if ($user && password_verify($password, $user['password'])) {
+            session_regenerate_id(true);
             $_SESSION['user_id'] = $user['id'];
             $_SESSION['user_name'] = $user['nombre'];
-            header("Location: index.php");
+            header('Location: ' . destino_login()[0]);
             exit();
         } else {
             $error = 'Email o contraseña incorrectos.';
@@ -39,43 +40,38 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Iniciar Sesión - RollXpress</title>
-    <link rel="stylesheet" href="css/styleslogin.css">
-    <link rel="icon" href="img/favicon.ico" type="image/x-icon">
+    <title>Iniciar sesión - RollXpress</title>
+    <?php include 'estilos.php'; ?>
+    <link rel="stylesheet" href="css/styleslogin.css?v=4.2">
 </head>
-<body class="login-page">
+<body class="acceso">
+    <main class="acceso-caja">
+        <a href="index.php" aria-label="RollXpress, ir al inicio"><?php include 'logo.php'; ?></a>
+        <h1>Iniciar sesión</h1>
+        <p><?php echo destino_login()[1] ? 'Entra a tu cuenta para seguir con tu pedido.' : 'Entra a tu cuenta para pedir.'; ?></p>
 
-    <div class="login-container">
-        <a href="index.php"><img src="img/logo.svg" alt="Logo de RollXpress" class="logo"></a>
-        <h1>Bienvenido de Vuelta</h1>
-        <p class="login-subtitle">Ingresa tus datos para acceder a tu cuenta.</p>
-        
-        <?php
-        if (isset($_SESSION['flash_message'])) {
-            echo '<div class="login-message success">' . htmlspecialchars($_SESSION['flash_message']) . '</div>';
-            unset($_SESSION['flash_message']);
-        }
-        
-        if ($error): ?>
-            <div class="login-message error"><?php echo htmlspecialchars($error); ?></div>
+        <?php if (($_GET['registro'] ?? '') === 'exitoso'): ?>
+        <div class="form-message success" role="status">Cuenta creada. Ya puedes iniciar sesión.</div>
+        <?php endif; ?>
+        <?php if (isset($_SESSION['flash_message'])): ?>
+        <div class="form-message success" role="status"><?php echo htmlspecialchars($_SESSION['flash_message']); unset($_SESSION['flash_message']); ?></div>
+        <?php endif; ?>
+        <?php if ($error): ?>
+        <div class="form-message error" role="alert"><?php echo htmlspecialchars($error); ?></div>
         <?php endif; ?>
 
-        <form action="login.php" method="POST">
+        <form action="login.php<?php echo destino_login()[1]; ?>" method="POST">
             <div class="form-group">
-                <label for="email" class="form-label">Correo Electrónico</label>
-                <input type="email" id="email" name="email" class="form-input" placeholder="tu@email.com" required>
+                <label for="email">Correo electrónico</label>
+                <input type="email" id="email" name="email" autocomplete="email" value="<?php echo htmlspecialchars($_POST['email'] ?? ''); ?>" required>
             </div>
             <div class="form-group">
-                <label for="password" class="form-label">Contraseña</label>
-                <input type="password" id="password" name="password" class="form-input" placeholder="••••••••" required>
+                <label for="password">Contraseña</label>
+                <input type="password" id="password" name="password" autocomplete="current-password" required>
             </div>
-            <button type="submit" class="btn-login">Ingresar</button>
+            <button type="submit" class="btn btn-primary btn-lg btn-block">Iniciar sesión</button>
         </form>
-
-        <div class="login-footer">
-            <p>¿No tienes una cuenta? <a href="registro.php">Regístrate aquí</a></p>
-        </div>
-    </div>
-
+        <p class="acceso-pie">¿No tienes cuenta? <a href="registro.php<?php echo destino_login()[1]; ?>">Crear cuenta</a></p>
+    </main>
 </body>
 </html>

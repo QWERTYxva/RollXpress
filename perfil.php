@@ -1,6 +1,6 @@
 <?php
 // perfil.php
-session_start();
+require_once __DIR__ . '/sesion.php';
 require_once 'db.php';
 
 // 1. SEGURIDAD: Si no hay un usuario en la sesión, lo redirigimos al login.
@@ -10,6 +10,14 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 $usuario_id = $_SESSION['user_id'];
+
+function correo_en_uso(PDO $pdo, string $email, int $usuario_id): bool
+{
+    $stmt = $pdo->prepare("SELECT 1 FROM usuarios WHERE email = ? AND id <> ?");
+    $stmt->execute([$email, $usuario_id]);
+    return (bool)$stmt->fetchColumn();
+}
+
 $mensaje_datos = ''; // Para mensajes de éxito/error del formulario de datos
 $mensaje_pass = '';  // Para mensajes del formulario de contraseña
 
@@ -28,6 +36,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $mensaje_datos = '<div class="form-message error">Todos los campos son obligatorios.</div>';
         } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $mensaje_datos = '<div class="form-message error">El formato del email no es válido.</div>';
+        } elseif (correo_en_uso($pdo, $email, $usuario_id)) {
+            $mensaje_datos = '<div class="form-message error">Ese correo ya lo usa otra cuenta.</div>';
         } else {
             // Actualizamos los datos en la base de datos
             $sql = "UPDATE usuarios SET nombre = ?, email = ?, telefono = ?, direccion = ? WHERE id = ?";
@@ -82,67 +92,53 @@ $usuario = $stmt->fetch();
 $page_title = "Mi Perfil";
 include 'header.php';
 ?>
-
 <main>
+    <div class="page-head">
+        <div class="container container-angosto"><h1>Mi perfil</h1></div>
+    </div>
     <section class="section">
-        <div class="container">
-            <div class="section-panel animate-on-scroll">
-                <div class="section-header">
-                    <h1 class="section-title">Hola, <?php echo htmlspecialchars($_SESSION['user_name']); ?></h1>
-                    <p class="section-subtitle">Aquí puedes gestionar tu información personal.</p>
+        <div class="container container-angosto dos-columnas">
+            <form action="perfil.php" method="POST" class="panel">
+                <h2>Mis datos</h2>
+                <?php echo $mensaje_datos; ?>
+                <div class="form-group">
+                    <label for="nombre">Nombre y apellido</label>
+                    <input type="text" name="nombre" id="nombre" autocomplete="name" value="<?php echo htmlspecialchars($usuario['nombre']); ?>" required>
                 </div>
-
-                <div class="profile-container">
-                    <div class="profile-form">
-                        <h2>Tus Datos</h2>
-                        <?php echo $mensaje_datos; // Muestra el mensaje de éxito o error ?>
-                        <form action="perfil.php" method="POST">
-                            <div class="form-group">
-                                <label for="nombre">Nombre Completo</label>
-                                <input type="text" name="nombre" id="nombre" value="<?php echo htmlspecialchars($usuario['nombre']); ?>" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="email">Correo Electrónico</label>
-                                <input type="email" name="email" id="email" value="<?php echo htmlspecialchars($usuario['email']); ?>" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="telefono">Teléfono</label>
-                                <input type="tel" name="telefono" id="telefono" value="<?php echo htmlspecialchars($usuario['telefono']); ?>" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="direccion">Dirección de Entrega</label>
-                                <input type="text" name="direccion" id="direccion" value="<?php echo htmlspecialchars($usuario['direccion']); ?>" required>
-                            </div>
-                            <button type="submit" name="actualizar_datos" class="btn btn-primary">Guardar Cambios</button>
-                        </form>
-                    </div>
-
-                    <div class="profile-form">
-                        <h2>Cambiar Contraseña</h2>
-                        <?php echo $mensaje_pass; // Muestra el mensaje de éxito o error ?>
-                        <form action="perfil.php" method="POST">
-                            <div class="form-group">
-                                <label for="password_actual">Contraseña Actual</label>
-                                <input type="password" name="password_actual" id="password_actual" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="password_nueva">Nueva Contraseña</label>
-                                <input type="password" name="password_nueva" id="password_nueva" required>
-                            </div>
-                             <div class="form-group">
-                                <label for="password_confirmar">Confirmar Nueva Contraseña</label>
-                                <input type="password" name="password_confirmar" id="password_confirmar" required>
-                            </div>
-                            <button type="submit" name="cambiar_password" class="btn btn-primary">Cambiar Contraseña</button>
-                        </form>
-                    </div>
+                <div class="form-group">
+                    <label for="email">Correo electrónico</label>
+                    <input type="email" name="email" id="email" autocomplete="email" value="<?php echo htmlspecialchars($usuario['email']); ?>" required>
                 </div>
+                <div class="form-group">
+                    <label for="telefono">Teléfono</label>
+                    <input type="tel" name="telefono" id="telefono" autocomplete="tel" value="<?php echo htmlspecialchars($usuario['telefono']); ?>" required>
+                </div>
+                <div class="form-group">
+                    <label for="direccion">Dirección de entrega</label>
+                    <input type="text" name="direccion" id="direccion" autocomplete="street-address" value="<?php echo htmlspecialchars((string)$usuario['direccion']); ?>" required>
+                </div>
+                <button type="submit" name="actualizar_datos" class="btn btn-primary">Guardar cambios</button>
+            </form>
 
-            </div>
+            <form action="perfil.php" method="POST" class="panel">
+                <h2>Cambiar contraseña</h2>
+                <?php echo $mensaje_pass; ?>
+                <div class="form-group">
+                    <label for="password_actual">Contraseña actual</label>
+                    <input type="password" name="password_actual" id="password_actual" autocomplete="current-password" required>
+                </div>
+                <div class="form-group">
+                    <label for="password_nueva">Contraseña nueva</label>
+                    <input type="password" name="password_nueva" id="password_nueva" autocomplete="new-password" required>
+                </div>
+                <div class="form-group">
+                    <label for="password_confirmar">Repite la contraseña nueva</label>
+                    <input type="password" name="password_confirmar" id="password_confirmar" autocomplete="new-password" required>
+                </div>
+                <button type="submit" name="cambiar_password" class="btn btn-primary">Cambiar contraseña</button>
+            </form>
         </div>
     </section>
 </main>
 
-<?php
-include 'footer.php';
-?>
+<?php include 'footer.php'; ?>

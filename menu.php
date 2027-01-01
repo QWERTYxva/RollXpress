@@ -1,54 +1,39 @@
 <?php
-$page_title = "Nuestro Menú";
+$page_title = "Menú";
 require_once 'db.php';
-$stmt = $pdo->query("SELECT * FROM productos ORDER BY categoria, nombre");
-$menu_items = $stmt->fetchAll();
+require_once 'imagenes.php';
+$menu_items = $pdo->query("SELECT * FROM productos ORDER BY categoria, nombre")->fetchAll();
+
+// Un filtro por cada categoría que exista en la base de datos
+$categorias = array_unique(array_filter(array_column($menu_items, 'categoria')));
+$nombres_categoria = ['roll' => 'Rolls', 'acompanamiento' => 'Acompañamientos', 'bebestible' => 'Bebestibles'];
+
 include 'header.php';
 ?>
-
 <main>
+    <div class="page-head">
+        <div class="container"><h1>El menú</h1>
+            <p>Añade todo lo que quieras y paga al final.</p></div>
+    </div>
     <section class="section">
         <div class="container">
-            <div class="section-panel animate-on-scroll">
-                <div class="section-header">
-                    <h1 class="section-title">Nuestro Menú</h1>
-                    <p class="section-subtitle">Explora todas nuestras delicias, desde los rolls clásicos hasta los acompañamientos perfectos.</p>
-                </div>
-                
-                <div class="menu-filters">
-                    <button class="filter-btn active" data-filter="all">Todos</button>
-                    <button class="filter-btn" data-filter="roll">Rolls</button>
-                    <button class="filter-btn" data-filter="acompanamiento">Acompañamientos</button>
-                    <button class="filter-btn" data-filter="bebestible">Bebestibles</button>
-                </div>
+            <?php if (($_GET['mensaje'] ?? '') === 'carrito_vacio'): ?>
+            <p class="form-message" role="status">Tu pedido está vacío. Añade algo del menú para poder pagar.</p>
+            <?php endif; ?>
 
-                <div class="menu-grid grid">
-                    <?php foreach ($menu_items as $item): ?>
-                        <article class="menu-item animate-on-scroll" data-category="<?php echo $item['categoria']; ?>" data-id="<?php echo $item['id']; ?>" data-name="<?php echo htmlspecialchars($item['nombre']); ?>" data-price="<?php echo $item['precio']; ?>">
-                            
-                            <?php if ($item['popular']): ?>
-                                <div class="menu-item-popular">Popular</div>
-                            <?php endif; ?>
+            <div class="menu-filters" role="group" aria-label="Filtrar por categoría">
+                <button type="button" class="filter-btn active" aria-pressed="true" data-filter="all">Todos</button>
+                <?php foreach ($categorias as $categoria): ?>
+                <button type="button" class="filter-btn" aria-pressed="false" data-filter="<?php echo htmlspecialchars($categoria); ?>"><?php echo htmlspecialchars($nombres_categoria[$categoria] ?? mb_convert_case($categoria, MB_CASE_TITLE)); ?></button>
+                <?php endforeach; ?>
+            </div>
 
-                            <img src="<?php echo htmlspecialchars($item['imagen']); ?>" alt="Foto de <?php echo htmlspecialchars($item['nombre']); ?>" class="menu-item-image">
-                            
-                            <div class="menu-item-content">
-                                <h3 class="menu-item-title"><?php echo htmlspecialchars($item['nombre']); ?></h3>
-                                <p class="menu-item-description"><?php echo htmlspecialchars($item['descripcion']); ?></p>
-                            </div>
-                            
-                            <div class="menu-item-footer">
-                                <span class="menu-item-price">$<?php echo number_format($item['precio'], 0, ',', '.'); ?></span>
-                                <button type="button" class="btn btn-primary add-to-cart-btn">Añadir</button>
-                            </div>
-                        </article>
-                    <?php endforeach; ?>
-                </div>
+            <div class="menu-grid">
+                <?php foreach ($menu_items as $item) tarjeta_producto($item); ?>
+                <?php tarjeta_crear_roll(); ?>
             </div>
         </div>
     </section>
 </main>
 
-<?php
-include 'footer.php';
-?>
+<?php include 'footer.php'; ?>

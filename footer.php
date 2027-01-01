@@ -1,75 +1,50 @@
 <?php
 // footer.php
 ?>
-
     <footer class="footer">
         <div class="container">
-            <div class="footer-grid grid">
-
-                <div class="footer-about">
-                    <img src="img/logo.svg" alt="Logo de RollXpress en blanco" class="footer-logo">
-                    <p class="footer-text">
-                        Sushi fresco y de calidad, preparado por expertos para ofrecerte la mejor experiencia gastronómica en San Bernardo.
-                    </p>
+            <div class="footer-grid">
+                <div>
+                    <?php include 'logo.php'; ?>
+                    <p>Sushi a domicilio en La Cisterna.</p>
                 </div>
-
-                <div class="footer-links-container">
-                    <h3 class="footer-title">Enlaces Rápidos</h3>
-                    <ul class="footer-links">
-                        <li><a href="index.php" class="footer-link">Inicio</a></li>
-                        <li><a href="menu.php" class="footer-link">Nuestro Menú</a></li>
-                        <li><a href="contacto.php" class="footer-link">Contacto</a></li>
+                <div>
+                    <h3>Pedir</h3>
+                    <ul>
+                        <li><a href="menu.php">Menú</a></li>
+                        <li><a href="personalizado.php">Crea tu roll</a></li>
+                        <li><a href="contacto.php">Contacto</a></li>
                     </ul>
                 </div>
-
-                <div class="footer-contact">
-                    <h3 class="footer-title">Contacto</h3>
-                    <ul class="footer-contact-list">
-                        <li class="footer-contact-item">
-                            <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
-                            <span>Gran Av. José Miguel Carrera 8790, La Cisterna</span>
-                        </li>
-                        <li class="footer-contact-item">
-                            <i class="fab fa-whatsapp" aria-hidden="true"></i>
-                            <a href="https://wa.me/56982684951" class="footer-link">+56 9 8268 4951</a>
-                        </li>
-                        <li class="footer-contact-item">
-                            <i class="fas fa-clock" aria-hidden="true"></i>
-                            <span>Mar a Dom: 13:00 - 22:30 hrs</span>
-                        </li>
+                <div>
+                    <h3>Dónde y cuándo</h3>
+                    <ul>
+                        <li>Gran Av. José Miguel Carrera 8790, La Cisterna</li>
+                        <li>Martes a domingo, 13:00 a 22:30</li>
+                        <li><a href="https://wa.me/56982684951">WhatsApp +56 9 8268 4951</a></li>
                     </ul>
                 </div>
-
             </div>
-
-            <div class="footer-bottom">
-                <p class="footer-copyright">&copy; <?php echo date('Y'); ?> RollXpress. Todos los derechos reservados.</p>
-            </div>
-
+            <p class="footer-copyright">&copy; <?php echo date('Y'); ?> RollXpress</p>
         </div>
     </footer>
 
-    <aside class="cart-sidebar">
-    <div class="cart-header">
-      <h3>Tu Pedido</h3>
-      <button class="cart-close-btn" aria-label="Cerrar carrito">&times;</button>
-    </div>
-    <div class="cart-body">
-      <p class="cart-empty-msg">Tu carrito está vacío.</p>
-    </div>
-    <div class="cart-footer">
-    <div class="cart-total">
-        <strong>Total:</strong>
-        <span id="cart-total-price">$0</span>
-    </div>
-    <a href="checkout.php" id="go-to-checkout-btn" class="btn btn-primary btn-block">
-        Ir a Pagar
-    </a>
-</div>
-</aside>
+    <div class="cart-overlay"></div>
+    <aside class="cart-sidebar" role="dialog" aria-modal="true" aria-labelledby="cart-titulo">
+        <div class="cart-header">
+            <h2 id="cart-titulo">Tu pedido</h2>
+            <button type="button" class="icon-btn cart-close-btn" aria-label="Cerrar"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+        </div>
+        <div class="cart-body"></div>
+        <div class="cart-footer" hidden>
+            <div class="cart-total"><span>Total</span><span id="cart-total-price">$0</span></div>
+            <a href="checkout.php" class="btn btn-primary btn-lg btn-block">Ir a pagar</a>
+        </div>
+    </aside>
 
-<div class="cart-overlay"></div>
-    <script src="js/main.js?v=2.2"></script>
+    <div class="aviso" role="status"><span></span><button type="button" hidden>Ver pedido</button></div>
 
+    <script src="js/roll.js?v=4.2"></script>
+    <script src="js/main.js?v=4.2"></script>
 </body>
 </html>

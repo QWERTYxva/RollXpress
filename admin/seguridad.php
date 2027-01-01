@@ -1,13 +1,18 @@
 <?php
-// admin/seguridad.php - Versión Mejorada
+// admin/seguridad.php - Se incluye al principio de cada página privada del panel
+require_once __DIR__ . '/sesion.php';
+require_once __DIR__ . '/../db.php';
 
-if (session_status() == PHP_SESSION_NONE) {
-    session_start();
-}
-
-// Verificamos si el usuario ha iniciado sesión Y si la variable de sesión 'is_admin' es verdadera.
-if (!isset($_SESSION['user_id']) || !isset($_SESSION['is_admin']) || $_SESSION['is_admin'] !== true) {
-    // Si no cumple las condiciones, lo redirigimos al login del admin.
+$admin = admin_actual($pdo);
+if (!$admin) {
+    if (defined('ADMIN_API')) {
+        http_response_code(401);
+        header('Content-Type: application/json');
+        exit('{"error":"sesion"}');
+    }
     header('Location: login.php');
     exit();
+}
+if (!defined('ADMIN_API')) {
+    $_SESSION['actividad'] = time(); // Las consultas automáticas no cuentan como actividad
 }

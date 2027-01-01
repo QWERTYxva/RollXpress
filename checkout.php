@@ -1,7 +1,7 @@
 <?php
 // checkout.php - VERSIÓN FINAL Y SINCRONIZADA
 
-session_start();
+require_once __DIR__ . '/sesion.php';
 require_once 'db.php';
 
 // Si no hay un usuario en la sesión, lo redirigimos al login.
@@ -14,7 +14,7 @@ $usuario_id = $_SESSION['user_id'];
 
 // Obtenemos los items del carrito para el usuario.
 $stmt = $pdo->prepare(
-    "SELECT ci.id, ci.is_custom, ci.cantidad, ci.custom_nombre, ci.custom_precio, p.nombre, p.precio
+    "SELECT ci.id, ci.is_custom, ci.cantidad, ci.custom_nombre, ci.custom_precio, ci.custom_descripcion, p.nombre, p.precio
     FROM carrito_items ci
     LEFT JOIN productos p ON ci.producto_id = p.id
     WHERE ci.usuario_id = ?"
@@ -35,60 +35,65 @@ foreach ($cart_items as $item) {
     $total += $precio_item * $item['cantidad'];
 }
 
-// --- PASO CLAVE: GUARDAR EL TOTAL EN LA SESIÓN DE FORMA SEGURA ---
-$_SESSION['monto_total_a_pagar'] = $total;
+// Mensajes que pueden llegar desde iniciar_pago.php y confirmar_pago.php
+$mensajes_error = [
+    'anulado' => 'El pago fue anulado o se agotó el tiempo. No se hizo ningún cobro.',
+    'rechazado' => 'Tu pago fue rechazado. Prueba con otra tarjeta.',
+    'carrito_cambio' => 'Tu carrito cambió. Revisa el nuevo total antes de pagar.',
+    'sin_direccion' => 'Agrega tu dirección de entrega en tu perfil antes de pagar.',
+    'webpay' => 'No pudimos conectar con Webpay. Inténtalo de nuevo.',
+];
 
-$page_title = "Finalizar Compra";
+$page_title = "Revisa y paga";
+$stmt = $pdo->prepare("SELECT nombre, telefono, direccion FROM usuarios WHERE id = ?");
+$stmt->execute([$usuario_id]);
+$cliente = $stmt->fetch();
+$direccion = trim((string)($cliente['direccion'] ?? ''));
+
 include 'header.php';
 ?>
-
 <main>
+    <div class="page-head">
+        <div class="container container-angosto"><h1>Revisa y paga</h1></div>
+    </div>
     <section class="section">
-        <div class="container">
-            <div class="section-panel animate-on-scroll" style="max-width: 800px; margin: auto;">
-                <div class="section-header">
-                    <h1 class="section-title">Finalizar Compra</h1>
-                    <p class="section-subtitle">Revisa tu pedido final antes de confirmarlo.</p>
+        <div class="container container-angosto">
+            <?php if (isset($_GET['error'])): ?>
+            <p class="form-message error" role="alert"><?= htmlspecialchars((is_string($_GET['error']) ? $mensajes_error[$_GET['error']] ?? null : null) ?? 'No se pudo procesar el pago. Inténtalo de nuevo.') ?></p>
+            <?php endif; ?>
+
+            <div class="dos-columnas pago">
+                <div class="panel">
+                    <h2>Tu pedido</h2>
+                    <?php foreach ($cart_items as $item): ?>
+                    <?php $propio = $item['is_custom'] == 1; ?>
+                    <div class="linea-pedido">
+                        <div>
+                            <?= (int)$item['cantidad'] ?> x <?= htmlspecialchars($propio ? ($item['custom_nombre'] ?: 'Roll Personalizado') : (string)$item['nombre']) ?>
+                            <?php if ($propio && $item['custom_descripcion']): ?><small><?= htmlspecialchars($item['custom_descripcion']) ?></small><?php endif; ?>
+                        </div>
+                        <span>$<?= number_format(($propio ? $item['custom_precio'] : $item['precio']) * $item['cantidad'], 0, ',', '.') ?></span>
+                    </div>
+                    <?php endforeach; ?>
+                    <div class="linea-pedido linea-total"><span>Total</span><span>$<?= number_format($total, 0, ',', '.') ?></span></div>
                 </div>
 
-                 <?php if (isset($_GET['error'])): ?>
-                    <div class="login-message error" style="text-align:center;">
-                        Error al procesar el pago: <?= htmlspecialchars($_GET['message'] ?? 'Inténtalo de nuevo.') ?>
+                <div class="panel">
+                    <h2>Entrega</h2>
+                    <div class="dato">
+                        <?php if ($direccion !== ''): ?>
+                        <strong><?= htmlspecialchars($direccion) ?></strong>
+                        <span><?= htmlspecialchars($cliente['nombre']) ?><?= $cliente['telefono'] ? ', ' . htmlspecialchars($cliente['telefono']) : '' ?></span>
+                        <?php else: ?>
+                        <strong>Falta tu dirección de entrega</strong>
+                        <?php endif; ?>
+                        <a href="perfil.php"><?= $direccion !== '' ? 'Cambiar mis datos' : 'Agregar mi dirección' ?></a>
                     </div>
-                <?php endif; ?>
-
-                <div class="checkout-grid">
-                    <div class="order-summary">
-                        <h3>Resumen de tu Pedido</h3>
-                        <?php foreach ($cart_items as $item): ?>
-                            <?php
-                                $es_personalizado = $item['is_custom'] == 1;
-                                $nombre_item = $es_personalizado ? ($item['custom_nombre'] ?: 'Roll Personalizado') : $item['nombre'];
-                                $precio_item = $es_personalizado ? $item['custom_precio'] : $item['precio'];
-                                $subtotal = $precio_item * $item['cantidad'];
-                            ?>
-                            <div class="summary-item">
-                                <span class="summary-item-name"><?php echo $item['cantidad']; ?>x <?php echo htmlspecialchars($nombre_item); ?></span>
-                                <span class="summary-item-price">$<?php echo number_format($subtotal, 0, ',', '.'); ?></span>
-                            </div>
-                        <?php endforeach; ?>
-                        <hr style="border-color: rgba(255,255,255,0.1); margin: 1.5rem 0;">
-                        <div class="summary-total final-total">
-                            <span>Total a Pagar:</span>
-                            <span>$<?php echo number_format($total, 0, ',', '.'); ?></span>
-                        </div>
-                    </div>
-
-                    <div class="payment-options">
-                        <h3>Método de Pago</h3>
-                        <p>Serás redirigido a la página segura para completar tu pago.</p>
-
-                        <form action="iniciar_pago.php" method="POST">
-                            <button type="submit" class="btn btn-primary btn-lg btn-block">
-                                <i class="fas fa-credit-card"></i> Pagar $<?php echo number_format($total, 0, ',', '.'); ?> con Flow
-                            </button>
-                        </form>
-                    </div>
+                    <form action="iniciar_pago.php" method="POST">
+                        <input type="hidden" name="total_mostrado" value="<?= (int)$total ?>">
+                        <button type="submit" class="btn btn-primary btn-lg btn-block"<?= $direccion === '' ? ' disabled' : '' ?>>Pagar $<?= number_format($total, 0, ',', '.') ?> con Webpay</button>
+                    </form>
+                    <p class="nota">Pagas en el sitio de Transbank, con crédito, débito o prepago. Luego vuelves aquí.</p>
                 </div>
             </div>
         </div>

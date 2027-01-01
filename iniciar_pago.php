@@ -1,105 +1,107 @@
 <?php
-// iniciar_pago_flow.php - VERSIÓN FINAL CORREGIDA
+// iniciar_pago.php - Crea la transacción en Webpay Plus y envía al cliente a pagar
 
-session_start();
-require_once 'config.php'; // Carga tus credenciales
-require_once 'db.php';     // Carga la conexión a la BD
+require_once __DIR__ . '/sesion.php';
+require_once 'db.php';
+require_once 'webpay.php';
 
-// --- 1. Validaciones de Seguridad Esenciales ---
+function volver_al_checkout(string $error): void
+{
+    header('Location: checkout.php?error=' . $error);
+    exit();
+}
 
-// Si no hay un usuario logueado, no se puede pagar.
 if (!isset($_SESSION['user_id'])) {
-    header('Location: login.php?error=session');
+    header('Location: login.php');
+    exit();
+}
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Location: checkout.php');
     exit();
 }
 
-// Verificamos que el monto a pagar exista en la sesión (lo guardamos en checkout.php)
-// Si no existe o es cero, algo salió mal, así que redirigimos.
-if (!isset($_SESSION['monto_total_a_pagar']) || $_SESSION['monto_total_a_pagar'] <= 0) {
-    header('Location: checkout.php?error=no_amount_in_session');
-    exit();
-}
-
-// --- 2. Obtenemos los Datos de Forma Segura ---
-
-$monto = $_SESSION['monto_total_a_pagar'];
 $usuario_id = $_SESSION['user_id'];
 
-// Generamos una orden de compra única y segura en el servidor.
-$orden_compra = 'rollxpress-' . $usuario_id . '-' . time();
-
-// Obtenemos el email del usuario desde la BD para la notificación de Flow.
-$stmt = $pdo->prepare("SELECT email FROM usuarios WHERE id = ?");
+// 1. El total se calcula siempre desde la base de datos, nunca con datos del navegador.
+$stmt = $pdo->prepare(
+    "SELECT ci.id, ci.is_custom, ci.cantidad, ci.custom_nombre, ci.custom_precio, ci.custom_descripcion, p.nombre, p.precio
+     FROM carrito_items ci
+     LEFT JOIN productos p ON ci.producto_id = p.id
+     WHERE ci.usuario_id = ?"
+);
 $stmt->execute([$usuario_id]);
-$usuario_email = $stmt->fetchColumn();
+$items = $stmt->fetchAll();
 
-// Si por alguna razón no se encuentra el email, usamos uno de respaldo.
-if (!$usuario_email) {
-    $usuario_email = 'sin-email@rollxpress.cl';
+$total = 0;
+$detalles = [];
+foreach ($items as $item) {
+    $es_personalizado = $item['is_custom'] == 1;
+    $total += ($es_personalizado ? $item['custom_precio'] : $item['precio']) * $item['cantidad'];
+    $detalles[] = [
+        'nombre' => $es_personalizado ? ($item['custom_nombre'] ?: 'Roll Personalizado') : $item['nombre'],
+        'cantidad' => $item['cantidad'],
+        'descripcion' => $es_personalizado ? $item['custom_descripcion'] : '',
+    ];
 }
-
-
-// --- 3. Preparamos los Datos para la API de Flow ---
-
-$concepto = 'Compra de productos en RollXpress';
-// Construimos las URLs de retorno y confirmación de forma dinámica.
-$url_base = "https://tudominio.com"; // <-- IMPORTANTE: Cambia esto a la URL real de tu sitio web
-$url_confirmacion = $url_base . '/confirmar_pago.php';
-$url_retorno = $url_base . '/pedidos.php?pago=exitoso';
-
-
-$parametros = [
-    'apiKey'        => FLOW_API_KEY,
-    'commerceOrder' => $orden_compra,
-    'subject'       => $concepto,
-    'currency'      => 'CLP',
-    'amount'        => $monto,
-    'email'         => $usuario_email,
-    'urlConfirmation' => $url_confirmacion,
-    'urlReturn'     => $url_retorno,
-];
-
-// --- 4. Firmamos la Petición (Requisito de seguridad de Flow) ---
-ksort($parametros);
-$datos_a_firmar = '';
-foreach ($parametros as $key => $value) {
-    $datos_a_firmar .= $key . $value;
-}
-$firma = hash_hmac('sha256', $datos_a_firmar, FLOW_SECRET_KEY);
-$parametros['s'] = $firma;
-
-
-// --- 5. Enviamos la Solicitud a Flow y Redirigimos ---
-try {
-    $ch = curl_init(FLOW_API_URL . '/payment/create');
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_POST, true);
-    curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($parametros));
-
-    $respuesta_raw = curl_exec($ch);
-
-    if (curl_errno($ch)) {
-        throw new Exception(curl_error($ch));
-    }
-    curl_close($ch);
-
-    $respuesta_json = json_decode($respuesta_raw, true);
-
-    if (isset($respuesta_json['url']) && isset($respuesta_json['token'])) {
-        // Antes de redirigir, eliminamos el monto de la sesión para que no se pueda reutilizar.
-        unset($_SESSION['monto_total_a_pagar']);
-
-        $url_pago_flow = $respuesta_json['url'] . '?token=' . $respuesta_json['token'];
-        header('Location: ' . $url_pago_flow);
-        exit();
-    } else {
-        throw new Exception($respuesta_json['message'] ?? 'Respuesta inválida de Flow.');
-    }
-
-} catch (Exception $e) {
-    // Si algo falla, lo registramos (opcional) y redirigimos con un error claro.
-    error_log("Error en iniciar_pago.php: " . $e->getMessage());
-    header('Location: checkout.php?error=flow_connection&message=' . urlencode($e->getMessage()));
+if ($total <= 0) {
+    header('Location: menu.php');
     exit();
 }
+
+// 2. Si el carrito cambió desde que se mostró el checkout, el cliente debe ver el nuevo total.
+if ((int)($_POST['total_mostrado'] ?? 0) !== (int)$total) {
+    volver_al_checkout('carrito_cambio');
+}
+
+// 3. Sin dirección no se puede entregar: se revisa antes de cobrar.
+$stmt = $pdo->prepare("SELECT direccion FROM usuarios WHERE id = ?");
+$stmt->execute([$usuario_id]);
+$direccion = trim((string)$stmt->fetchColumn());
+if ($direccion === '') {
+    volver_al_checkout('sin_direccion');
+}
+
+try {
+    // Transbank acepta 26 caracteres como máximo en la orden de compra.
+    $orden_compra = 'RX' . $usuario_id . '-' . bin2hex(random_bytes(6));
+    $respuesta = webpay_transaccion()->create($orden_compra, $orden_compra, (int)$total, webpay_url_retorno());
+
+    // 4. Guardamos lo que se está pagando. Aunque el carrito cambie después, el pedido será este.
+    $stmt = $pdo->prepare(
+        "INSERT INTO pagos_webpay (usuario_id, orden_compra, token, monto, detalles, carrito_ids, direccion_entrega)
+         VALUES (?, ?, ?, ?, ?, ?, ?)"
+    );
+    $stmt->execute([
+        $usuario_id,
+        $orden_compra,
+        $respuesta->getToken(),
+        (int)$total,
+        json_encode($detalles, JSON_UNESCAPED_UNICODE),
+        json_encode(array_column($items, 'id')),
+        $direccion,
+    ]);
+} catch (Throwable $e) {
+    error_log('Webpay, error al iniciar el pago: ' . $e->getMessage());
+    volver_al_checkout('webpay');
+}
+
+// 5. Transbank pide enviar el token por POST: la página se envía sola, con un botón por si falla JavaScript.
+header('Cache-Control: no-store');
 ?>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conectando con Webpay - RollXpress</title>
+    <style>body { background: #14301f; color: #fff; font-family: sans-serif; text-align: center; padding-top: 20vh; }</style>
+</head>
+<body>
+    <p>Te estamos llevando a Webpay...</p>
+    <form id="webpay" action="<?php echo htmlspecialchars($respuesta->getUrl()); ?>" method="POST">
+        <input type="hidden" name="token_ws" value="<?php echo htmlspecialchars($respuesta->getToken()); ?>">
+        <noscript><button type="submit">Continuar a Webpay</button></noscript>
+    </form>
+    <script>document.getElementById('webpay').submit();</script>
+</body>
+</html>

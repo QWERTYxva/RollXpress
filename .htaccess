@@ -1,0 +1,4 @@
+# Archivos internos que nadie debe abrir desde el navegador
+RedirectMatch 404 "/\.(?!well-known)"
+RedirectMatch 404 "/(sql|herramientas|vendor|src)/"
+RedirectMatch 404 "/(composer\.(json|lock|phar)|config\.local\.ejemplo\.php|test_correo_simple\.php)$"

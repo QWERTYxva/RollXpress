@@ -1,39 +1,36 @@
 <?php
 // admin/login.php
-session_start();
-require_once '../db.php'; // Subimos un nivel para encontrar db.php
+require_once 'sesion.php';
+require_once '../db.php';
 
-// Si el usuario ya está logueado como admin, lo redirigimos al panel
-if (isset($_SESSION['is_admin']) && $_SESSION['is_admin'] === true) {
+if (admin_actual($pdo)) {
     header('Location: index.php');
     exit();
 }
 
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email = $_POST['email'];
-    $password = $_POST['password'];
+    $stmt = $pdo->prepare("SELECT *, (bloqueado_hasta IS NOT NULL AND bloqueado_hasta > NOW()) AS bloqueado FROM administradores WHERE email = ?");
+    $stmt->execute([trim((string)($_POST['email'] ?? ''))]);
+    $cuenta = $stmt->fetch();
 
-    if (empty($email) || empty($password)) {
-        $error = 'Por favor, ingresa tu correo y contraseña.';
+    if ($cuenta && $cuenta['bloqueado']) {
+        $error = 'Demasiados intentos. Espera 5 minutos y vuelve a probar.';
+    } elseif ($cuenta && password_verify((string)($_POST['password'] ?? ''), $cuenta['password'])) {
+        $pdo->prepare("UPDATE administradores SET intentos = 0, bloqueado_hasta = NULL WHERE id = ?")->execute([$cuenta['id']]);
+        abrir_sesion_admin($cuenta);
+        header('Location: index.php');
+        exit();
     } else {
-        // Buscamos un usuario que coincida con el email Y que sea administrador (is_admin = 1)
-        $stmt = $pdo->prepare("SELECT * FROM usuarios WHERE email = ? AND is_admin = 1");
-        $stmt->execute([$email]);
-        $admin = $stmt->fetch();
-
-        // Verificamos si el admin existe y si la contraseña es correcta
-        if ($admin && password_verify($password, $admin['password'])) {
-            // Si todo es correcto, creamos la sesión de admin
-            $_SESSION['user_id'] = $admin['id'];
-            $_SESSION['user_name'] = $admin['nombre'];
-            $_SESSION['is_admin'] = true; // ¡La variable clave de seguridad!
-
-            header('Location: index.php'); // Redirigimos al panel principal
-            exit();
-        } else {
-            $error = 'Credenciales incorrectas o no tienes permiso de administrador.';
+        if ($cuenta) {
+            // Al quinto fallo seguido, la cuenta se bloquea 5 minutos.
+            $pdo->prepare(
+                "UPDATE administradores
+                 SET bloqueado_hasta = IF(intentos >= 4, NOW() + INTERVAL 5 MINUTE, NULL), intentos = IF(intentos >= 4, 0, intentos + 1)
+                 WHERE id = ?"
+            )->execute([$cuenta['id']]);
         }
+        $error = 'Correo o contraseña incorrectos.';
     }
 }
 ?>
@@ -41,28 +38,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Login - Panel de Administración</title>
+    <title>Acceso - Panel de Administración</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="admin_styles.css?v=1.1">
+    <link rel="stylesheet" href="admin_styles.css?v=3.0">
 </head>
 <body class="login-body">
 
 <div class="login-box">
-    <img src="../img/logo.svg" alt="Logo" class="login-logo">
+    <img src="../img/logo.svg" alt="RollXpress" class="login-logo">
     <h2>Acceso al Panel</h2>
-    
+
     <?php if ($error): ?>
-        <p class="error-message"><?php echo $error; ?></p>
+        <p class="error-message" role="alert"><?php echo e($error); ?></p>
     <?php endif; ?>
 
     <form method="POST" action="login.php">
         <div class="input-group">
             <label for="email">Correo Electrónico</label>
-            <input type="email" name="email" id="email" required>
+            <input type="email" name="email" id="email" autocomplete="username" required>
         </div>
         <div class="input-group">
             <label for="password">Contraseña</label>
-            <input type="password" name="password" id="password" required>
+            <input type="password" name="password" id="password" autocomplete="current-password" required>
         </div>
         <button type="submit">Ingresar</button>
     </form>

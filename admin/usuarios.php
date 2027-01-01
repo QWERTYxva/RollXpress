@@ -66,7 +66,7 @@ define('PEDIDOS_PARA_SER_FRECUENTE', 3);
                     <td><?php echo htmlspecialchars($usuario['email']); ?></td>
                     <td><?php echo htmlspecialchars($usuario['telefono']); ?></td>
                     <td><strong><?php echo $usuario['total_pedidos']; ?></strong></td>
-                    <td>$<?php echo number_format($usuario['gasto_total'] ?? 0, 0); ?></td>
+                    <td><?php echo pesos($usuario['gasto_total'] ?? 0); ?></td>
                     <td>
                         <?php if ($usuario['total_pedidos'] >= PEDIDOS_PARA_SER_FRECUENTE): ?>
                             <span class="status-badge status-frequent">Frecuente</span>

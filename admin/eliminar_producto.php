@@ -1,12 +1,7 @@
 <?php
 // admin/eliminar_producto.php
 require_once 'seguridad.php';
-require_once '../db.php';
+exigir_post();
 
-$id = $_GET['id'] ?? null;
-if ($id) {
-    $stmt = $pdo->prepare("DELETE FROM productos WHERE id = ?");
-    $stmt->execute([$id]);
-}
+$pdo->prepare("DELETE FROM productos WHERE id = ?")->execute([(int)($_POST['id'] ?? 0)]);
 header('Location: productos.php');
-?>
