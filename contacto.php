@@ -1,12 +1,6 @@
 <?php
-use PHPMailer\PHPMailer\PHPMailer;
-use PHPMailer\PHPMailer\Exception;
-
-// Incluimos los archivos de la librería PHPMailer
-require 'src/Exception.php';
-require 'src/PHPMailer.php';
-require 'src/SMTP.php';
-require_once 'config.php';
+// contacto.php
+require_once 'correo.php';
 $page_title = "Contacto";
 require 'header.php';
 
@@ -20,41 +14,18 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     if (empty($nombre) || empty($asunto) || empty($mensaje) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $mensaje_usuario = "Por favor, completa todos los campos correctamente.";
-    } elseif (SMTP_HOST === '') {
+    } elseif (!correo_configurado()) {
         $mensaje_usuario = 'El formulario no está disponible por ahora. Escríbenos por WhatsApp al +56 9 8268 4951.';
     } else {
-        $mail = new PHPMailer(true);
-        try {
-            $mail->CharSet = 'UTF-8';
-            $mail->isSMTP();
-            $mail->Host       = SMTP_HOST;
-            $mail->SMTPAuth   = true;
-            $mail->Username   = SMTP_USUARIO;
-            $mail->Password   = SMTP_CLAVE;
-            $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-            $mail->Port       = 587;
-
-            // Remitente y Destinatario
-            $mail->setFrom(SMTP_USUARIO, 'Sitio Web RollXpress'); // Quien envía
-            $mail->addAddress(CORREO_CONTACTO, 'RollXpress Admin'); // Quien recibe
-            $mail->addReplyTo($email, $nombre); // Para poder responder directamente al cliente
-
-            // Contenido del Email
-            $mail->isHTML(true); // Permite usar HTML en el cuerpo
-            $mail->Subject = "Nuevo Mensaje de Contacto: $asunto";
-            $mail->Body    = "<h2>Has recibido un nuevo mensaje desde el sitio web:</h2>
-                              <p><b>Nombre:</b> " . htmlspecialchars($nombre) . "</p>
-                              <p><b>Email:</b> " . htmlspecialchars($email) . "</p>
-                              <hr>
-                              <p><b>Mensaje:</b><br>" . nl2br(htmlspecialchars($mensaje)) . "</p>";
-            $mail->AltBody = "Nombre: $nombre\nEmail: $email\n\nMensaje:\n$mensaje";
-
-            $mail->send();
-            $mensaje_usuario = '¡Gracias! Tu mensaje ha sido enviado exitosamente.';
-        } catch (Exception $e) {
-            error_log('Contacto: ' . $mail->ErrorInfo);
-            $mensaje_usuario = 'No pudimos enviar tu mensaje. Inténtalo más tarde o escríbenos por WhatsApp.';
-        }
+        $html = "<h2>Has recibido un nuevo mensaje desde el sitio web:</h2>
+                 <p><b>Nombre:</b> " . htmlspecialchars($nombre) . "</p>
+                 <p><b>Email:</b> " . htmlspecialchars($email) . "</p>
+                 <hr>
+                 <p><b>Mensaje:</b><br>" . nl2br(htmlspecialchars($mensaje)) . "</p>";
+        $enviado = enviar_correo(CORREO_CONTACTO, "Nuevo Mensaje de Contacto: $asunto", $html, "Nombre: $nombre\nEmail: $email\n\nMensaje:\n$mensaje", [$email, $nombre]);
+        $mensaje_usuario = $enviado
+            ? '¡Gracias! Tu mensaje ha sido enviado exitosamente.'
+            : 'No pudimos enviar tu mensaje. Inténtalo más tarde o escríbenos por WhatsApp.';
     }
 }
 ?>

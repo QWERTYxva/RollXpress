@@ -57,10 +57,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ?? error_en_clave_actual(texto_post('password_actual'), $usuario['password'])
             ?? (password_verify($nueva, $usuario['password']) ? 'La contraseña nueva debe ser distinta de la actual.' : null);
         if ($error === null) {
-            $pdo->prepare("UPDATE usuarios SET password = ? WHERE id = ?")
-                ->execute([password_hash($nueva, PASSWORD_DEFAULT), $usuario_id]);
+            $_SESSION['huella'] = huella_clave(guardar_clave($pdo, $usuario_id, $nueva));
             session_regenerate_id(true);
-            perfil_listo('clave', 'Contraseña cambiada.');
+            perfil_listo('clave', 'Contraseña cambiada. Cerramos tu cuenta en los demás dispositivos.');
         }
     }
     $avisos[$formulario] = ['error', $error];

@@ -54,6 +54,15 @@ function error_en_clave_nueva(string $nueva, string $repetida): ?string
     };
 }
 
+// Guarda la contraseña y anula los enlaces de recuperación pendientes. Devuelve la nueva versión cifrada.
+function guardar_clave(PDO $pdo, int $usuario_id, string $nueva): string
+{
+    $hash = password_hash($nueva, PASSWORD_DEFAULT);
+    $pdo->prepare("UPDATE usuarios SET password = ? WHERE id = ?")->execute([$hash, $usuario_id]);
+    $pdo->prepare("DELETE FROM recuperaciones WHERE usuario_id = ?")->execute([$usuario_id]);
+    return $hash;
+}
+
 // Comprueba la contraseña actual antes de un cambio. Tras varios fallos, bloquea los cambios unos minutos.
 function error_en_clave_actual(string $clave, string $hash): ?string
 {

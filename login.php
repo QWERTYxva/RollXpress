@@ -8,30 +8,38 @@ if (isset($_SESSION['user_id'])) {
     exit();
 }
 
-require 'db.php';
+require_once 'db.php';
+require_once 'datos_usuario.php';
+require_once 'intentos.php';
 $error = '';
 
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $email = trim($_POST['email']);
-    $password = $_POST['password'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $email = trim(texto_post('email'));
+    $password = texto_post('password');
+    // 5 fallos por cuenta y 30 por conexión: en una misma red puede haber varias personas
+    $por_cuenta = intentos_clave('login', $email);
+    $limites = [$por_cuenta => 5, intentos_clave('login-ip', $_SERVER['REMOTE_ADDR']) => 30];
 
-    if (empty($email) || empty($password)) {
-        $error = 'Email y contraseña son obligatorios.';
+    if ($email === '' || $password === '') {
+        $error = 'Escribe tu correo y tu contraseña.';
+    } elseif ($espera = intentos_espera($pdo, $limites)) {
+        $error = "Demasiados intentos. Espera $espera min o recupera tu contraseña.";
     } else {
-        $sql = "SELECT id, nombre, password FROM usuarios WHERE email = ?";
-        $stmt = $pdo->prepare($sql);
+        $stmt = $pdo->prepare("SELECT id, nombre, password FROM usuarios WHERE email = ?");
         $stmt->execute([$email]);
         $user = $stmt->fetch();
 
         if ($user && password_verify($password, $user['password'])) {
+            intentos_borrar($pdo, $por_cuenta);
             session_regenerate_id(true);
             $_SESSION['user_id'] = $user['id'];
             $_SESSION['user_name'] = $user['nombre'];
+            $_SESSION['huella'] = huella_clave($user['password']);
             header('Location: ' . destino_login()[0]);
             exit();
-        } else {
-            $error = 'Email o contraseña incorrectos.';
         }
+        intentos_sumar($pdo, $limites);
+        $error = 'Correo o contraseña incorrectos.';
     }
 }
 ?>
@@ -63,7 +71,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         <form action="login.php<?php echo destino_login()[1]; ?>" method="POST">
             <div class="form-group">
                 <label for="email">Correo electrónico</label>
-                <input type="email" id="email" name="email" autocomplete="email" value="<?php echo htmlspecialchars($_POST['email'] ?? ''); ?>" required>
+                <input type="email" id="email" name="email" autocomplete="email" value="<?php echo htmlspecialchars(texto_post('email')); ?>" required>
             </div>
             <div class="form-group">
                 <label for="password">Contraseña</label>
@@ -71,6 +79,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             </div>
             <button type="submit" class="btn btn-primary btn-lg btn-block">Iniciar sesión</button>
         </form>
+        <p class="acceso-pie"><a href="recuperar.php">¿Olvidaste tu contraseña?</a></p>
         <p class="acceso-pie">¿No tienes cuenta? <a href="registro.php<?php echo destino_login()[1]; ?>">Crear cuenta</a></p>
     </main>
 </body>

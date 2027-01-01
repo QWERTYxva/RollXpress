@@ -196,3 +196,6 @@ tbody tr:last-child td { border-bottom: 0; }
 .pedido-notas, .form-container .pedido-notas { margin: 0; padding: .7rem 1rem; border-radius: 12px; background: var(--takuan); color: var(--tinta); }
 .form-container .pedido-notas { margin-top: 1rem; }
 @media (max-width: 700px) { .comuna { grid-template-columns: 1fr 1fr; } .comuna .form-group:first-of-type { grid-column: 1 / -1; } .comuna .form-group { grid-column: 1 / -1; } }
+
+.enlace-clave { margin-bottom: 1.5rem; }
+.enlace-clave .form-group { margin: 0; }
