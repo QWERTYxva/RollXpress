@@ -87,7 +87,7 @@ include 'header.php';
                         <?php else: ?>
                         <strong>Falta tu dirección de entrega</strong>
                         <?php endif; ?>
-                        <a href="perfil.php"><?= $direccion !== '' ? 'Cambiar mis datos' : 'Agregar mi dirección' ?></a>
+                        <a href="perfil.php?editar=datos#datos"><?= $direccion !== '' ? 'Cambiar mis datos' : 'Agregar mi dirección' ?></a>
                     </div>
                     <form action="iniciar_pago.php" method="POST">
                         <input type="hidden" name="total_mostrado" value="<?= (int)$total ?>">

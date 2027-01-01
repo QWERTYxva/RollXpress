@@ -202,3 +202,33 @@ h3 { font-weight: 800; font-size: 1.15rem; line-height: 1.3; }
     *, *::before, *::after { animation: none !important; transition: none !important; }
     html { scroll-behavior: auto; }
 }
+
+/* Separa los datos de la contraseña que confirma el cambio */
+.confirmar { margin-top: 1.5rem; padding-top: 1.3rem; border-top: 1px solid var(--borde); }
+
+/* --- Perfil --- */
+.perfil-cabeza { display: flex; align-items: center; gap: 1.2rem; }
+.perfil-cabeza h1 { font-size: clamp(1.8rem, 1.3rem + 2.4vw, 3rem); overflow-wrap: anywhere; }
+.avatar { flex: none; display: grid; place-items: center; width: clamp(72px, 12vw, 104px); aspect-ratio: 1; border-radius: 50%; background: var(--salmon); color: var(--tinta); font-family: var(--font-display); font-size: clamp(1.8rem, 5vw, 2.8rem); line-height: 1; }
+.perfil { display: grid; gap: 1.5rem; }
+.perfil-secciones { display: grid; gap: 1.2rem; min-width: 0; }
+.perfil-secciones .panel { scroll-margin-top: 92px; }
+.perfil-menu { order: 2; display: grid; gap: .3rem; align-content: start; }
+.perfil-menu a { display: flex; align-items: center; gap: .9rem; min-height: 48px; padding: .5rem 1rem; border-radius: 14px; color: var(--arroz); font-weight: 700; text-decoration: none; }
+.perfil-menu a:hover { background: var(--nori-claro); }
+.perfil-menu i { width: 20px; color: var(--salmon); text-align: center; }
+.perfil-ancla { display: none !important; }
+.panel-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.panel-cabeza h2 { font-size: 1.35rem; }
+.panel-cabeza .btn { min-height: 44px; padding-block: .3rem; }
+.ficha > div { padding-block: .8rem; border-top: 1px solid var(--borde); }
+.ficha > div:last-child { padding-bottom: 0; }
+.ficha dt { color: var(--humo); }
+.ficha dd { font-size: 1.08rem; font-weight: 700; overflow-wrap: anywhere; }
+.form-acciones { display: flex; flex-wrap: wrap; gap: .8rem; }
+@media (min-width: 860px) {
+    .perfil { grid-template-columns: 220px 1fr; gap: 2rem; }
+    .perfil-menu { order: 0; position: sticky; top: 92px; align-self: start; }
+    .perfil-ancla { display: flex !important; }
+    .ficha > div { display: grid; grid-template-columns: 200px 1fr; gap: 1rem; }
+}

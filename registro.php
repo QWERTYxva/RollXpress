@@ -2,41 +2,23 @@
 // registro.php - Versión con campo de Dirección
 require_once __DIR__ . '/sesion.php';
 require_once 'db.php';
+require_once 'datos_usuario.php';
 $mensaje = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $nombre = trim($_POST['nombre']);
-    $email = trim($_POST['email']);
-    $password = $_POST['password'];
-    $telefono = trim($_POST['telefono']);
-    $direccion = trim($_POST['direccion']); // Nuevo campo
+    $datos = leer_datos_usuario();
+    $password = texto_post('password');
+    $error = error_en_datos($datos)
+        ?? error_en_clave_nueva($password, texto_post('password_confirm'))
+        ?? (correo_en_uso($pdo, $datos['email']) ? 'Este correo electrónico ya está registrado.' : null);
 
-    if (empty($nombre) || empty($email) || empty($password) || empty($telefono) || empty($direccion)) {
-        $mensaje = '<div class="form-message error">Todos los campos son obligatorios.</div>';
-    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $mensaje = '<div class="form-message error">El correo electrónico no es válido.</div>';
-    } elseif (strlen($password) < 8) {
-        $mensaje = '<div class="form-message error">La contraseña debe tener al menos 8 caracteres.</div>';
-    } elseif ($password !== ($_POST['password_confirm'] ?? '')) {
-        $mensaje = '<div class="form-message error">Las contraseñas no coinciden.</div>';
-    } else {
-        $stmt = $pdo->prepare("SELECT * FROM usuarios WHERE email = ?");
-        $stmt->execute([$email]);
-        if ($stmt->fetch()) {
-            $mensaje = '<div class="form-message error">Este correo electrónico ya está registrado.</div>';
-        } else {
-            $hashed_password = password_hash($password, PASSWORD_DEFAULT);
-            // Query actualizado para incluir la dirección
-            $sql = "INSERT INTO usuarios (nombre, email, password, telefono, direccion) VALUES (?, ?, ?, ?, ?)";
-            $stmt = $pdo->prepare($sql);
-            if ($stmt->execute([$nombre, $email, $hashed_password, $telefono, $direccion])) {
-                header('Location: login.php?registro=exitoso' . str_replace('?', '&', destino_login()[1]));
-                exit();
-            } else {
-                $mensaje = '<div class="form-message error">Hubo un error al crear tu cuenta.</div>';
-            }
-        }
+    if ($error === null) {
+        $pdo->prepare("INSERT INTO usuarios (nombre, email, password, telefono, direccion) VALUES (?, ?, ?, ?, ?)")
+            ->execute([$datos['nombre'], $datos['email'], password_hash($password, PASSWORD_DEFAULT), $datos['telefono'], $datos['direccion']]);
+        header('Location: login.php?registro=exitoso' . str_replace('?', '&', destino_login()[1]));
+        exit();
     }
+    $mensaje = '<div class="form-message error" role="alert">' . htmlspecialchars($error) . '</div>';
 }
 ?>
 <!DOCTYPE html>
@@ -49,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link rel="stylesheet" href="css/styleslogin.css?v=4.2">
 </head>
 <body class="acceso">
-    <?php $previo = fn(string $campo) => htmlspecialchars($_POST[$campo] ?? ''); ?>
+    <?php $previo = fn(string $campo) => htmlspecialchars(texto_post($campo)); ?>
     <main class="acceso-caja">
         <a href="index.php" aria-label="RollXpress, ir al inicio"><?php include 'logo.php'; ?></a>
         <h1>Crear cuenta</h1>
